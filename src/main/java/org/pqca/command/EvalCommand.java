@@ -39,13 +39,16 @@ public final class EvalCommand implements Callable<Integer> {
     }
 
     private EvalCommand() {
-        // Explain how policy violations affect the exit code.
+        // Show where findings go and how policy violations affect the exit code.
         var spec = CommandSpec.wrapWithoutInspection(this).name("eval");
         spec.usageMessage()
-                .description(
-                        "Evaluate a saved CycloneDX 1.6 or 1.7 JSON CBOM and print JSON findings.")
+                .description("Check a CBOM against a policy and print JSON findings to stdout.")
+                .footerHeading("%nExamples:%n")
                 .footer(
-                        "Exit codes: 0 pass, 1 evaluation error, 2 invalid arguments, 3 policy violations.");
+                        "  cbomkit eval examples/assessment.cdx.json --policy policies/no-md5.yaml",
+                        "  cbomkit eval code.json --policy policies/no-md5.yaml > findings.json",
+                        "",
+                        "Exit codes: 0 pass, 1 evaluation error, 2 invalid arguments, 3 violations.");
 
         // The report is positional so the policy can be supplied on either side of it.
         spec.addPositional(
@@ -54,7 +57,7 @@ public final class EvalCommand implements Callable<Integer> {
                         .type(Path.class)
                         .required(true)
                         .paramLabel("REPORT")
-                        .description("Read the CBOM from REPORT.")
+                        .description("Path to a CycloneDX 1.6 or 1.7 JSON CBOM.")
                         .build());
 
         // Require an explicit policy for every evaluation.

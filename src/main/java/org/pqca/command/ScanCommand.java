@@ -22,6 +22,7 @@ import static org.pqca.CliLogger.LOG;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.ServiceLoader;
 import java.util.concurrent.Callable;
 import org.cyclonedx.model.LifecycleChoice.Phase;
@@ -43,16 +44,35 @@ public final class ScanCommand implements Callable<Integer> {
 
     @Nonnull
     public static CommandLine create() {
-        // The parent groups the available scanners and has no target of its own.
-        final CommandSpec spec = CommandSpec.create().name("scan");
+        // Show the available scanners when invoked without a target type.
+        final CommandSpec spec = HelpCommand.group("scan");
         spec.usageMessage().description("Scan one target and write a new CBOM.");
         final var scan = new CommandLine(spec);
 
-        // Give every provider a separate command and option bindings.
+        // Each provider contributes its own examples and one for the overview.
+        var overview = new ArrayList<String>();
         for (ScannerPlugin plugin : ServiceLoader.load(ScannerPlugin.class)) {
-            scan.addSubcommand(new ScanCommand(plugin).command);
+            var scanner = new ScanCommand(plugin).command;
+            scan.addSubcommand(scanner);
+            var examples =
+                    plugin.exampleArguments().stream()
+                            .map(args -> "  cbomkit scan " + plugin.commandName() + " " + args)
+                            .toList();
+            if (!examples.isEmpty()) {
+                scanner.getCommandSpec()
+                        .usageMessage()
+                        .footerHeading("%nExamples:%n")
+                        .footer(examples.toArray(String[]::new));
+                overview.add(examples.getFirst());
+            }
         }
 
+        // Set the group footer after registration to keep it off individual scanners.
+        if (!overview.isEmpty()) {
+            spec.usageMessage()
+                    .footerHeading("%nExamples:%n")
+                    .footer(overview.toArray(String[]::new));
+        }
         return scan;
     }
 
@@ -78,6 +98,7 @@ public final class ScanCommand implements Callable<Integer> {
                         .type(String.class)
                         .required(true)
                         .paramLabel(plugin.targetPlaceholder())
+                        .description(plugin.targetDescription())
                         .build());
         command = new CommandLine(spec);
     }

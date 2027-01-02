@@ -38,6 +38,20 @@ public interface ScannerPlugin {
     @Nonnull
     String targetPlaceholder();
 
+    @Nonnull
+    default String targetDescription() {
+        return "Target to scan.";
+    }
+
+    /**
+     * Example arguments following the scanner name. The first example also appears in {@code
+     * cbomkit scan --help}.
+     */
+    @Nonnull
+    default List<String> exampleArguments() {
+        return List.of();
+    }
+
     @Nullable default Phase defaultPhase() {
         return null;
     }

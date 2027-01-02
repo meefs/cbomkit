@@ -36,7 +36,10 @@ public final class VersionCommand implements Callable<Integer> {
 
     private VersionCommand() {
         var spec = CommandSpec.wrapWithoutInspection(this).name("version");
-        spec.usageMessage().description("Show build information, runtime and supported languages.");
+        spec.usageMessage()
+                .description("Show build information, runtime and supported languages.")
+                .footerHeading("%nExamples:%n")
+                .footer("  cbomkit version", "  cbomkit --version");
         command = new CommandLine(spec);
     }
 

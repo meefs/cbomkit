@@ -54,6 +54,19 @@ public final class DirectoryScanner implements ScannerPlugin {
     }
 
     @Override
+    @Nonnull
+    public String targetDescription() {
+        return "Local directory to search for certificates, keys and credentials.";
+    }
+
+    @Override
+    @Nonnull
+    public List<String> exampleArguments() {
+        return List.of(
+                "./rootfs -o dir.json", "./rootfs --fail-on-partial --show-skipped -o dir.json");
+    }
+
+    @Override
     public void configure(@Nonnull ScanOptions options) {
         files.configure(options);
     }

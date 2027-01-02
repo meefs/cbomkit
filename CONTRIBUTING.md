@@ -193,7 +193,7 @@ When upgrading `sonar-cryptography-lib`, check [quantum_safe.yaml](policies/quan
 2. For a local scan, call [`request.targetDirectory(PathFilter.ALL)`](src/main/java/org/pqca/scan/ScanRequest.java) or pass a filter with scanner-specific exclusions. The returned `DirectoryTree` applies `.cbomkitignore` and `--ignore` and skips the generated CBOM. Use `tree.root()` for the resolved scan root. For a virtual filesystem, apply `request.ignorePatterns()` to its own paths.
 3. Pass batches of `com.ibm.mapper.model.INode` to `findings.accept(nodes)` as you scan. Supply file locations relative to the scan root, including module directories. Return [`ScanMetadata`](src/main/java/org/pqca/scan/ScanMetadata.java) with report properties, tools and any measured file coverage. Use `ScanMetadata.EMPTY` only if all three are absent.
 4. Register the fully qualified class name on its own line in `META-INF/services/org.pqca.scan.ScannerPlugin`. For a built-in scanner, update the [existing service file](src/main/resources/META-INF/services/org.pqca.scan.ScannerPlugin) and rebuild. For an external scanner, include the service file in its JAR and put that JAR and any extra dependencies in the development distribution’s `lib/` directory. `jpackage` fixes the classpath when it builds a release bundle.
-5. Run `cbomkit scan --help` with the packaged launcher to see the new command.
+5. Run `cbomkit scan --help` with the packaged launcher to see the new command. Use `cbomkit help scan <name>` to check its arguments, options and examples.
 
 [`ScanCommand`](src/main/java/org/pqca/command/ScanCommand.java) passes the output path to `ScanRequest` to exclude a previous report from local scans. After the scan succeeds, it passes the destination to [`CbomBuilder.write`](src/main/java/org/pqca/output/CbomBuilder.java). Direct callers choose whether to accept partial results. This example accepts them if at least one file was examined:
 
@@ -216,6 +216,8 @@ The builder maps each batch as it arrives, combining occurrences and resolving r
 Plugins built against `Bom scan(ScanRequest)` must switch to the new method and be rebuilt. The CLI handles `--spec-version` and `--phase` separately from `ScanRequest`. If your scanner uses Sonar Cryptography, pass `findings` directly to `ScannerService.scan(projects, findings)`.
 
 ### Scanner options
+
+Use `targetDescription()` to explain the positional argument. In `exampleArguments()`, return the arguments that follow the scanner name, for example `List.of("./rootfs -o dir.json")`. The CLI shows the first example in `cbomkit scan --help` and all examples in the scanner's own help.
 
 Each scanner gets fresh [`ScanOptions`](src/main/java/org/pqca/scan/ScanOptions.java) builders for `--output`, `--spec-version`, `--ignore` and `--phase`. Override `configure` to set defaults or add Picocli options. Explicit arguments take precedence over scanner defaults, which take precedence over shared defaults. The first explicit `--ignore` replaces any default pattern. Repeat it to add more patterns.
 

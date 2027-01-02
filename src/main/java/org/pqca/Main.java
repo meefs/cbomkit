@@ -18,12 +18,15 @@
 package org.pqca;
 
 import jakarta.annotation.Nonnull;
+import java.util.List;
 import java.util.ServiceConfigurationError;
 import org.pqca.command.EvalCommand;
+import org.pqca.command.HelpCommand;
 import org.pqca.command.ScanCommand;
 import org.pqca.command.VersionCommand;
 import picocli.CommandLine;
-import picocli.CommandLine.Model.CommandSpec;
+import picocli.CommandLine.MissingParameterException;
+import picocli.CommandLine.ParameterException;
 import picocli.CommandLine.ScopeType;
 import picocli.CommandLine.UnmatchedArgumentException;
 
@@ -49,34 +52,94 @@ public final class Main {
     static CommandLine commandLine() {
         // Share Picocli's standard help and version options with every subcommand.
         var spec =
-                CommandSpec.create()
-                        .name("cbomkit")
+                HelpCommand.group("cbomkit")
                         .version("cbomkit " + BuildInfo.CBOMKIT.version())
                         .scopeType(ScopeType.INHERIT)
                         .mixinStandardHelpOptions(true);
         spec.usageMessage()
-                .description("Create or evaluate a CycloneDX JSON cryptography bill of materials.");
+                .description(
+                        "Create or evaluate a CycloneDX JSON cryptography bill of materials (CBOM).")
+                .commandListHeading("%nCommands:%n")
+                .parameterListHeading("%nArguments:%n")
+                .optionListHeading("%nOptions:%n");
+
+        // Add the overview after registration so subcommands inherit only the shared headings.
+        var cli =
+                new CommandLine(spec)
+                        .addSubcommand(ScanCommand.create())
+                        .addSubcommand(EvalCommand.create())
+                        .addSubcommand(VersionCommand.create())
+                        .addSubcommand(HelpCommand.create());
+        spec.usageMessage()
+                .footerHeading("%nExamples:%n")
+                .footer(
+                        "  cbomkit scan code . -o code.json",
+                        "  cbomkit scan dir ./rootfs -o dir.json",
+                        "  cbomkit scan image docker.io/library/nginx:alpine -o image.json",
+                        "  cbomkit eval code.json --policy policies/no-md5.yaml",
+                        "",
+                        "Run 'cbomkit help <command>' for details, e.g. 'cbomkit help scan code'.",
+                        "Documentation: https://github.com/cbomkit/cbomkit#readme");
 
         // Route both usage and execution errors through the failing command's writer.
-        return new CommandLine(spec)
-                .addSubcommand(ScanCommand.create())
-                .addSubcommand(EvalCommand.create())
-                .addSubcommand(VersionCommand.create())
-                .setParameterExceptionHandler((error, args) -> {
-                    // The diagnostic can contain user input, including invalid option values.
-                    var command = error.getCommandLine();
-                    var err = command.getErr();
-                    err.println(CliLogger.errorMessage(error));
-
-                    // Let Picocli suggest corrections or show the command's usage.
-                    if (!UnmatchedArgumentException.printSuggestions(error, err)) {
-                        command.usage(err);
-                    }
-                    return command.getCommandSpec().exitCodeOnInvalidInput();
-                })
+        return cli.setParameterExceptionHandler((error, args) -> usageError(error))
                 .setExecutionExceptionHandler((error, command, parsed) -> {
                     command.getErr().println(CliLogger.errorMessage(error));
                     return CommandLine.ExitCode.SOFTWARE;
                 });
+    }
+
+    private static int usageError(@Nonnull ParameterException error) {
+        // Picocli checks required options before reporting a misspelling such as --ouput.
+        var command = error.getCommandLine();
+        var unmatched = command.getUnmatchedArguments();
+        if (error instanceof MissingParameterException
+                && !unmatched.isEmpty()
+                && unmatched.getFirst().startsWith("-")) {
+            error = new UnmatchedArgumentException(command, List.of(unmatched.getFirst()));
+        }
+
+        // Describe the first unexpected argument without exposing Picocli's parser index.
+        var err = command.getErr();
+        if (error instanceof UnmatchedArgumentException unknown) {
+            reportUnmatched(unknown);
+        } else {
+            err.println(CliLogger.errorMessage(error));
+        }
+
+        // Keep diagnostics short and point to the full help for this command.
+        var spec = command.getCommandSpec();
+        err.println("Run '" + spec.qualifiedName() + " --help' for usage.");
+        return spec.exitCodeOnInvalidInput();
+    }
+
+    private static void reportUnmatched(@Nonnull UnmatchedArgumentException error) {
+        // Keep Picocli's matching options, including short and long names.
+        var command = error.getCommandLine();
+        var err = command.getErr();
+        String value = error.getUnmatched().getFirst();
+        if (error.isUnknownOption()) {
+            err.println(CliLogger.errorMessage("Unknown option: '" + value + "'"));
+            error.printSuggestions(err);
+            return;
+        }
+
+        // Extra positional arguments on leaf commands cannot name a subcommand.
+        if (command.getSubcommands().isEmpty()) {
+            err.println(CliLogger.errorMessage("Unexpected argument: '" + value + "'"));
+            return;
+        }
+
+        // Include the full command path in nested suggestions.
+        err.println(CliLogger.errorMessage("Unknown command: '" + value + "'"));
+        var suggestions = error.getSuggestions();
+        if (!suggestions.isEmpty()) {
+            err.println(
+                    "Did you mean: "
+                            + command.getCommandSpec().qualifiedName()
+                            + " "
+                            + suggestions.getFirst()
+                            + "?");
+        }
     }
 }

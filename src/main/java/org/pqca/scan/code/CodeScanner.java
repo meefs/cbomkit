@@ -85,6 +85,18 @@ public final class CodeScanner implements ScannerPlugin {
 
     @Override
     @Nonnull
+    public String targetDescription() {
+        return "Directory containing the source code to scan.";
+    }
+
+    @Override
+    @Nonnull
+    public List<String> exampleArguments() {
+        return List.of(". -o code.json", "./checkout --ignore 'vendor/' -o code.json");
+    }
+
+    @Override
+    @Nonnull
     public Phase defaultPhase() {
         return Phase.BUILD;
     }

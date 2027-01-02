@@ -63,6 +63,10 @@ class ScannerPluginIT {
         assertTrue(help.contains("EXAMPLE"));
         assertTrue(help.contains("--prefix") && help.contains("default: 1.6"), help);
         assertTrue(help.contains("reports/example.json") && help.contains("*.bak"), help);
+        assertEquals(
+                help, PackagedCli.runLauncher(launcher, temp, Map.of(), "help", "scan", "example"));
+        assertFalse(help.contains("cbomkit scan code"), help);
+        assertFalse(Files.exists(temp.resolve("reports/example.json")));
 
         // The external scanner's option and defaults stay local to its command.
         var dir = PackagedCli.runLauncher(launcher, temp, Map.of(), "scan", "dir", "--help");

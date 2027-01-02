@@ -123,7 +123,11 @@ public final class ScanOptions {
     private static Version parseVersion(@Nonnull String value) {
         if (!SPEC_VERSIONS.contains(value)) {
             throw new TypeConversionException(
-                    "Expected CycloneDX version " + String.join(" or ", SPEC_VERSIONS));
+                    "Expected CycloneDX version "
+                            + String.join(" or ", SPEC_VERSIONS)
+                            + ", got '"
+                            + value
+                            + "'");
         }
         return Version.fromVersionString(value);
     }

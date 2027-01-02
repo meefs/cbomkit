@@ -414,7 +414,7 @@ class ScanCommandTest {
     }
 
     @Test
-    void usageErrorsEscapeInputAndKeepPicocliHelpAndSuggestions() {
+    void usageErrorsEscapeInputAndKeepHelpHintsAndSuggestions() {
         // ScanCommand reports malformed patterns after argument parsing.
         String output = temp.resolve("report.json").toString();
         var invalid = run(2, "scan", "dir", temp.toString(), "-o", output, "--ignore", "[a\u202E");
@@ -423,7 +423,8 @@ class ScanCommandTest {
                 invalid.err()
                         .startsWith("[ERROR] Invalid ignore pattern '[a\\u{202E}' in --ignore"),
                 invalid::err);
-        assertTrue(invalid.err().contains("Usage: cbomkit scan dir"), invalid::err);
+        assertTrue(invalid.err().contains("Run 'cbomkit scan dir --help'"), invalid::err);
+        assertFalse(invalid.err().contains("Usage:"), invalid::err);
 
         // Picocli itself reports unknown options and suggests matching names.
         var typo = run(2, "scan", "dir", temp.toString(), "-o", output, "--outpt\u202E");

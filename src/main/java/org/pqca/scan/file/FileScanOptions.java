@@ -105,7 +105,9 @@ public final class FileScanOptions {
     @Nonnull
     private static Confidence parseConfidence(@Nonnull String value) {
         return Confidence.parse(value)
-                .orElseThrow(() -> new TypeConversionException("Expected low, medium or high"));
+                .orElseThrow(() ->
+                        new TypeConversionException(
+                                "Expected low, medium or high, got '" + value + "'"));
     }
 
     @Nonnull

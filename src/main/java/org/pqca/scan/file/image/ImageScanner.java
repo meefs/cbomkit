@@ -83,6 +83,19 @@ public final class ImageScanner implements ScannerPlugin {
 
     @Override
     @Nonnull
+    public String targetDescription() {
+        return "Fully qualified registry reference or path to an OCI layout directory.";
+    }
+
+    @Override
+    @Nonnull
+    public List<String> exampleArguments() {
+        return List.of(
+                "docker.io/library/nginx:alpine -o image.json", "./oci-layout -o image.json");
+    }
+
+    @Override
+    @Nonnull
     public Phase defaultPhase() {
         return Phase.POST_BUILD;
     }

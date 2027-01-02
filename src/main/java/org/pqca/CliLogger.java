@@ -66,7 +66,12 @@ public final class CliLogger {
 
     @Nonnull
     static String errorMessage(@Nonnull Throwable error) {
-        return format(Level.ERROR, "{}", error.getMessage());
+        return errorMessage(error.getMessage());
+    }
+
+    @Nonnull
+    static String errorMessage(String message) {
+        return format(Level.ERROR, "{}", message);
     }
 
     @Nonnull
