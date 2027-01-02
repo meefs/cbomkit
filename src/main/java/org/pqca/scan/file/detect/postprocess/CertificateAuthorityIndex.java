@@ -33,10 +33,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.zip.GZIPInputStream;
+import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.pqca.scan.file.detect.ScanPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
@@ -54,24 +54,33 @@ final class CertificateAuthorityIndex {
 
     record Entry(
             @Nonnull String sha256,
-            @Nullable String ski,
-            @Nonnull byte[] subject,
-            @Nonnull byte[] spki,
+            @Nonnull byte[] der,
+            @Nonnull List<String> parents,
             @Nonnull List<String> roots,
             @Nonnull List<String> intermediates) {
         Entry {
-            // Validate and normalize the identifiers used as lookup keys.
+            // Membership applies to the exact certificate identified by the export.
             sha256 = new Sha256Fingerprint(sha256).hex();
-            if (ski != null) {
-                HexFormat.of().parseHex(ski);
-                ski = ski.toUpperCase(Locale.ROOT);
+            if (!sha256.equals(Sha256Fingerprint.of(der).hex())) {
+                throw new IllegalArgumentException("CCADB fingerprint mismatch: " + sha256);
             }
-
-            // Keep the certificate data and program memberships required for issuer lookups.
-            Objects.requireNonNull(subject);
-            Objects.requireNonNull(spki);
             roots = List.copyOf(roots);
             intermediates = List.copyOf(intermediates);
+
+            // Keep each parent fingerprint even if CCADB no longer publishes its certificate.
+            parents =
+                    parents.stream()
+                            .map(value -> new Sha256Fingerprint(value).hex())
+                            .distinct()
+                            .toList();
+        }
+
+        /**
+         * Keep only the DER in the index so decoded certificates can be released after indexing.
+         */
+        @Nonnull
+        X509CertificateHolder certificate() throws IOException {
+            return new X509CertificateHolder(der);
         }
 
         /** Keep reference data on the child; the issuer certificate was not found in the scan. */
@@ -102,20 +111,24 @@ final class CertificateAuthorityIndex {
         }
     }
 
-    private CertificateAuthorityIndex(@Nonnull Report report) {
+    private CertificateAuthorityIndex(@Nonnull Report report) throws IOException {
         // Reject an incomplete snapshot before building the indexes.
         date = Objects.requireNonNull(report.date());
         if (report.certificates().isEmpty()) {
             throw new IllegalArgumentException("Empty CCADB snapshot");
         }
 
-        // Fingerprints are unique, but multiple certificates can share a key identifier.
-        for (Entry entry : report.certificates()) {
+        // Every certificate has a unique fingerprint, including older roots without an SKI.
+        for (var entry : report.certificates()) {
             if (byFingerprint.put(entry.sha256(), entry) != null) {
                 throw new IllegalArgumentException("Duplicate CCADB fingerprint");
             }
-            if (entry.ski() != null) {
-                byKeyId.computeIfAbsent(entry.ski(), ignored -> new ArrayList<>()).add(entry);
+
+            // Cross-signed copies can share the same subject key identifier.
+            var id = SubjectKeyIdentifier.fromExtensions(entry.certificate().getExtensions());
+            if (id != null) {
+                var ski = HexFormat.of().withUpperCase().formatHex(id.getKeyIdentifier());
+                byKeyId.computeIfAbsent(ski, ignored -> new ArrayList<>()).add(entry);
             }
         }
     }
@@ -130,9 +143,15 @@ final class CertificateAuthorityIndex {
                 var gzip = new GZIPInputStream(Objects.requireNonNull(input))) {
             return new CertificateAuthorityIndex(JsonMapper.shared().readValue(gzip, Report.class));
         } catch (IOException | RuntimeException invalid) {
-            throw new ScanPostProcessor.InputException(
-                    "Cannot read CCADB snapshot: " + (file == null ? "ccadb.json.gz" : file),
-                    invalid);
+            // Never silently replace an explicit snapshot with different reference data.
+            String message =
+                    "Cannot read CCADB snapshot: " + (file == null ? "ccadb.json.gz" : file);
+            if (file != null) {
+                message +=
+                        ". Regenerate it with scripts/update-ccadb.py from this CLI release"
+                                + " or omit --ccadb to use the bundled snapshot.";
+            }
+            throw new ScanPostProcessor.InputException(message, invalid);
         }
     }
 
@@ -141,10 +160,14 @@ final class CertificateAuthorityIndex {
         return date;
     }
 
+    @Nullable Entry byFingerprint(@Nonnull String sha256) {
+        return byFingerprint.get(sha256);
+    }
+
     /** Match the whole certificate, whichever trust settings distinguish its component. */
     void markMembership(@Nonnull Certificate certificate, @Nonnull X509CertificateHolder holder)
             throws IOException {
-        Entry entry = byFingerprint.get(Sha256Fingerprint.of(holder.getEncoded()).hex());
+        Entry entry = byFingerprint(Sha256Fingerprint.of(holder.getEncoded()).hex());
         if (entry != null) {
             entry.roots()
                     .forEach(program -> certificate.addProperty("cbomkit:rootPrograms", program));

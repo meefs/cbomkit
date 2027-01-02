@@ -34,7 +34,6 @@ import java.util.zip.GZIPOutputStream;
 import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.asn1.x509.BasicConstraints;
 import org.bouncycastle.asn1.x509.Extension;
-import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
@@ -108,18 +107,18 @@ public final class IssuerCertificates {
     }
 
     public static Map<String, Object> entry(
-            X509CertificateHolder cert, List<String> roots, List<String> intermediates)
+            X509CertificateHolder cert,
+            List<String> roots,
+            List<String> intermediates,
+            String... parents)
             throws Exception {
-        var ski = SubjectKeyIdentifier.fromExtensions(cert.getExtensions());
         return Map.of(
                 "sha256",
                 fingerprint(cert),
-                "subject",
-                cert.getSubject().getEncoded(),
-                "spki",
-                cert.getSubjectPublicKeyInfo().getEncoded(),
-                "ski",
-                HexFormat.of().formatHex(ski.getKeyIdentifier()),
+                "der",
+                cert.getEncoded(),
+                "parents",
+                List.of(parents),
                 "roots",
                 roots,
                 "intermediates",

@@ -24,7 +24,6 @@ import jakarta.annotation.Nullable;
 import java.io.IOException;
 import java.nio.file.Path;
 import javax.security.auth.x500.X500Principal;
-import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
 import org.pqca.scan.file.material.KeyMapper;
@@ -63,12 +62,13 @@ public record PublicCertificateAuthorityResolver(@Nullable Path ccadb)
         Certificate node = child.node();
         var issuer = new X500Principal(child.holder().getIssuer().getEncoded());
         for (var entry : index.candidates(node.getExtensions().authorityKeyIdentifier())) {
-            if (!issuer.equals(new X500Principal(entry.subject()))) {
+            var candidate = entry.certificate();
+            if (!issuer.equals(new X500Principal(candidate.getSubject().getEncoded()))) {
                 continue;
             }
 
             // Describe a verified external issuer without adding its certificate to the scan.
-            var info = SubjectPublicKeyInfo.getInstance(entry.spki());
+            var info = candidate.getSubjectPublicKeyInfo();
             if (child.verifiesWith(info)) {
                 PublicKey key = KeyMapper.publicKey(info, node.getDetectionContext());
                 context.recordSigningKey(child, key);

@@ -11,10 +11,9 @@ import hashlib
 import io
 import json
 import re
+import ssl
 import urllib.request
 from pathlib import Path
-
-from asn1crypto import pem, x509
 
 
 def report(name):
@@ -28,51 +27,55 @@ def programs(record, status):
             if record[program + " Status"] == status]
 
 
-def collect():
-    # A cross-sign can have several records. Root inclusion and intermediate status
-    # describe different things, even when CCADB lists the same DER under both roles.
+def fingerprint(value):
+    if not re.fullmatch("[0-9a-fA-F]{64}", value):
+        raise ValueError("Invalid CCADB certificate fingerprint")
+    return value.lower()
+
+
+def collect(read_report=report):
+    # Several records can describe the same DER with different parents and program roles.
     records = {}
     decades = set()
-    for row in report("AllCertificateRecordsCSVFormatV5"):
-        fingerprint = row["SHA-256 Fingerprint"].lower()
-        if not re.fullmatch("[0-9a-f]{64}", fingerprint):
-            raise ValueError("Invalid CCADB certificate fingerprint")
+    for row in read_report("AllCertificateRecordsCSVFormatV5"):
+        sha256 = fingerprint(row["SHA-256 Fingerprint"])
         decades.add(int(row["Valid From (GMT)"][:3]) * 10)
-        entry = records.setdefault(fingerprint, {"sha256": fingerprint, "roots": [], "intermediates": []})
-        if row["Certificate Record Type"] == "Root Certificate":
-            entry["roots"] = programs(row, "Included")
-        elif row["Revocation Status"] == "Not Revoked":
-            entry["intermediates"] = sorted(set(entry["intermediates"] + programs(row, "Trusted")))
+        entry = records.setdefault(sha256, {
+            "sha256": sha256, "parents": set(), "roots": set(), "intermediates": set()
+        })
+        parent = row["Parent SHA-256 Fingerprint"]
+        if parent:
+            entry["parents"].add(fingerprint(parent))
 
-    # The PEM reports are split by notBefore decade. Keep only the subject and
-    # SubjectPublicKeyInfo needed to verify signatures, not the original certificates.
+        # A disclosed parent does not imply membership in a root program.
+        if row["Certificate Record Type"] == "Root Certificate":
+            entry["roots"].update(programs(row, "Included"))
+        elif row["Revocation Status"] == "Not Revoked":
+            entry["intermediates"].update(programs(row, "Trusted"))
+
+    # Keep the signed certificate so the offline scanner can verify its issuer.
     for decade in sorted(decades):
-        for row in report(f"AllCertificatePEMsCSVFormat?NotBeforeDecade={decade}"):
-            der = pem.unarmor(row["X.509 Certificate (PEM)"].encode("ascii"))[2]
-            fingerprint = hashlib.sha256(der).hexdigest()
-            if fingerprint != row["SHA-256 Fingerprint"].lower():
-                raise ValueError(f"CCADB fingerprint mismatch: {fingerprint}")
+        for row in read_report(f"AllCertificatePEMsCSVFormat?NotBeforeDecade={decade}"):
+            der = ssl.PEM_cert_to_DER_cert(row["X.509 Certificate (PEM)"].strip())
+            sha256 = hashlib.sha256(der).hexdigest()
+            if sha256 != fingerprint(row["SHA-256 Fingerprint"]):
+                raise ValueError(f"CCADB fingerprint mismatch: {sha256}")
 
             # Join the PEM to the program memberships by certificate fingerprint.
-            entry = records.get(fingerprint)
-            if entry is None:
-                continue
-            cert = x509.Certificate.load(der)
-            entry["subject"] = base64.b64encode(cert.subject.dump()).decode("ascii")
-            entry["spki"] = base64.b64encode(cert.public_key.dump()).decode("ascii")
+            if sha256 in records:
+                records[sha256]["der"] = base64.b64encode(der).decode("ascii")
 
-            # Inspect only the SKI; some historical records have malformed unrelated extensions.
-            for extension in cert["tbs_certificate"]["extensions"]:
-                if extension["extn_id"].native == "key_identifier":
-                    entry["ski"] = extension["extn_value"].parsed.native.hex().upper()
-                    break
-
-    # CCADB also lists revoked certificates for which it no longer publishes a PEM.
-    for entry in records.values():
-        if "spki" not in entry and (entry["roots"] or entry["intermediates"]):
+    # Keep references to revoked parents even when CCADB no longer publishes their PEM.
+    certificates = []
+    for sha256 in sorted(records):
+        entry = records[sha256]
+        if "der" in entry:
+            for field in ("parents", "roots", "intermediates"):
+                entry[field] = sorted(entry[field])
+            certificates.append(entry)
+        elif entry["roots"] or entry["intermediates"]:
             raise ValueError("Missing public CA certificate: " + entry["sha256"])
-
-    return [records[key] for key in sorted(records) if "spki" in records[key]]
+    return certificates
 
 
 if __name__ == "__main__":

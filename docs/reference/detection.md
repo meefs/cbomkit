@@ -220,14 +220,18 @@ cbomkit scan dir ./rootfs --trust-store opt/app/roots.pem --trust-store opt/team
 
 ### Refreshing the CCADB snapshot
 
-Issuer checks use a local snapshot. Check `cbomkit:ccadbDate` in `metadata.properties` for its UTC download date. To refresh it, run the [update script](../../scripts/update-ccadb.py) from the repository root with [uv](https://docs.astral.sh/uv/):
+Issuer checks use a local snapshot. Check `cbomkit:ccadbDate` in `metadata.properties` for its UTC download date. To refresh it, run the [update script](../../scripts/update-ccadb.py) from the repository root with Python 3:
 
 ```sh
-uv run --no-project --with asn1crypto python scripts/update-ccadb.py ccadb.json.gz
+python3 scripts/update-ccadb.py ccadb.json.gz
 cbomkit scan dir ./rootfs --ccadb ccadb.json.gz -o directory.json
 ```
 
 Only the first command downloads data. `scan image` also accepts `--ccadb`. To replace the bundled snapshot, write to `src/main/resources/ccadb.json.gz`. For redistribution, see the [attribution](../../THIRD-PARTY-NOTICES.txt) and [license](../../src/main/resources/META-INF/third-party/CDLA-Permissive-2.0.txt).
+
+The snapshot stores each signed certificate as base64-encoded DER, its SHA-256 fingerprint, its program memberships and all parent fingerprints reported by CCADB. A parent fingerprint can refer to a certificate that CCADB no longer publishes.
+
+Upgrading the CLI also replaces the bundled snapshot. If you use `--ccadb` with an older snapshot that stores only subjects and keys, regenerate it with the script from the matching CLI release or omit `--ccadb` to use the bundled copy.
 
 ## Credentials
 
