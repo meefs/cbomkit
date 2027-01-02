@@ -94,8 +94,30 @@ class CertificateChainsTest {
     }
 
     @Test
+    void ccadbIntermediateCanLeadToAScannedRootOrAMissingIssuer() {
+        // The intermediate comes from the snapshot. The root was also found in a scanned file.
+        var ca = certificate("ca", "root", "unresolved");
+        ca.put(
+                "properties",
+                List.of(property("source", "ccadb"), property("intermediatePrograms", "Apple")));
+        var root = certificate("root");
+        root.put(
+                "properties",
+                List.of(property("selfSigned", "true"), property("rootPrograms", "Apple")));
+        var inventory = inventory(List.of(certificate("leaf", "ca"), ca, root));
+
+        // Neither the source nor the program membership ends a path with issuer links.
+        var paths = inventory.chainsOf(inventory.components().getFirst());
+        assertEquals(List.of("root", "missing"), paths.stream().map(c -> c.get("end")).toList());
+        assertEquals(
+                List.of("ccadb", "scan"),
+                issuers(paths.getFirst()).stream().map(i -> i.get("source")).toList());
+        assertEquals(List.of("ca"), names(paths.getLast()));
+    }
+
+    @Test
     void publicIssuerWithTheSubjectsFingerprintEndsInACycle() {
-        // A CCADB entry has no component reference, so only its fingerprint reveals the cycle.
+        // A publicIssuer property has no component reference, so the fingerprint reveals the cycle.
         String sha256 = "12".repeat(32);
         var subject = certificate("subject");
         subject.put("name", "certificate@id:" + sha256);

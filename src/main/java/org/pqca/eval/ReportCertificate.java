@@ -63,7 +63,7 @@ record ReportCertificate(
         var intermediates = values(data, "intermediatePrograms");
         var fields = new HashMap<String, Object>();
         fields.put("name", cert.getOrDefault("subjectName", component.name()));
-        fields.put("source", "scan");
+        fields.put("source", values(data, "source").contains("ccadb") ? "ccadb" : "scan");
         fields.put("trustAnchor", values(data, "trustAnchor").contains("true"));
         fields.put("rootPrograms", roots);
         fields.put("intermediatePrograms", intermediates);

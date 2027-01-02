@@ -64,6 +64,68 @@ class CompiledPolicyTest {
         assertTrue(result.findings().getLast().occurrences().isEmpty());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"1.6", "1.7"})
+    void customPoliciesCanInspectCcadbComponentsDirectlyAndThroughChains(String version)
+            throws Exception {
+        // Only the root comes from CCADB. The scanned intermediate also has program membership.
+        String issuer =
+                version.equals("1.7")
+                        ? ",\"relatedCryptographicAssets\":[{\"type\":\"issuer\",\"ref\":\"%s\"}]"
+                        : "";
+        var saved =
+                report(
+                        """
+                        {"bomFormat":"CycloneDX","specVersion":"%s","version":1,"components":[
+                          {"type":"cryptographic-asset","bom-ref":"leaf","name":"leaf",
+                           "cryptoProperties":{"assetType":"certificate",
+                             "certificateProperties":{"subjectName":"CN=leaf"%s}}},
+                          {"type":"cryptographic-asset","bom-ref":"ca","name":"intermediate",
+                           "properties":[{"name":"cbomkit:intermediatePrograms","value":"Apple"}],
+                           "cryptoProperties":{"assetType":"certificate",
+                             "certificateProperties":{"subjectName":"CN=intermediate"%s}}},
+                          {"type":"cryptographic-asset","bom-ref":"root","name":"root",
+                           "properties":[{"name":"cbomkit:rootPrograms","value":"Apple"},
+                                         {"name":"cbomkit:source","value":"ccadb"},
+                                         {"name":"cbomkit:selfSigned","value":"true"}],
+                           "cryptoProperties":{"assetType":"certificate",
+                             "certificateProperties":{"subjectName":"CN=root"}}}
+                        ],"dependencies":[{"ref":"leaf","dependsOn":["ca"]},{"ref":"ca","dependsOn":["root"]}]}
+                        """
+                                .formatted(
+                                        version, issuer.formatted("ca"), issuer.formatted("root")));
+
+        // Custom policies can follow issuer links and select the root itself.
+        var inspect =
+                policy(
+                        """
+                        name: inspect
+                        rule:
+                          match:
+                            - condition: >-
+                                chains.exists(c, c.end == 'root' && size(c.issuers) == 2
+                                  && c.issuers[0].source == 'scan' && c.issuers[1].source == 'ccadb'
+                                  && c.issuers[1].rootPrograms == ['Apple'] && !c.issuers[1].caKnown
+                                  && byRef[c.issuers[1]['bom-ref']].name == 'root')
+                              output: "{'rule': 'chain', 'message': component.name}"
+                            - condition: >-
+                                'root' in dependsOn && byRef['root'].name == 'root'
+                              output: "{'rule': 'direct', 'message': component.name}"
+                            - condition: >-
+                                component.?properties.orValue([]).exists(p,
+                                  p.name == 'cbomkit:source' && p.?value.orValue('') == 'ccadb')
+                              output: "{'rule': 'reference', 'message': component.name}"
+                        """);
+
+        // Each component matches a different rule, even the root without scan evidence.
+        var findings = inspect.evaluate(saved).findings();
+        assertEquals(List.of("leaf", "ca", "root"), findings.stream().map(Finding::ref).toList());
+        assertEquals(
+                List.of("chain", "direct", "reference"),
+                findings.stream().map(Finding::rule).toList());
+        assertTrue(findings.getLast().occurrences().isEmpty());
+    }
+
     @Test
     void celDistinguishesOmittedFieldsFromExplicitEmptyDependencies() throws Exception {
         // Omit one dependency list and declare the other explicitly empty.

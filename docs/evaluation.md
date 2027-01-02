@@ -54,6 +54,17 @@ JSON objects become maps, arrays become lists and integers are signed 64-bit val
 
 Define reusable expressions in `rule.variables` and refer to earlier ones as `variables.<name>`. Put required checks in conditions because unused variables can be optimized away. Limits are 100,000 comprehension iterations per component and a regex program size of 10,000.
 
+### CCADB reference data
+
+`eval` makes every component available to policies. The `quantum_safe` and `no-md5` policies evaluate assets regardless of their source. A custom policy can select components supplied only by the offline CA database using the optional `cbomkit:source` property:
+
+```cel
+component.?properties.orValue([]).exists(p,
+  p.name == 'cbomkit:source' && p.?value.orValue('') == 'ccadb')
+```
+
+To find certificates with a CCADB issuer anywhere on a path, use `chains.exists(c, c.issuers.exists(i, i.source == 'ccadb'))`.
+
 ## Certificate issuer chains
 
 `chains` follows the [issuer links](reference/detection.md#certificate-issuers-and-trust) in the saved report. CycloneDX 1.7 labels these links `issuer`. In 1.6, `eval` uses dependencies from one certificate to another. Evaluation does not verify signatures, validate paths or look up missing certificates.
@@ -74,15 +85,15 @@ Each chain has `issuers`, ordered from the direct issuer outward, and `end`. The
 
 | Field | Meaning |
 | --- | --- |
-| `name`, `source` | Subject name (component name if absent) and `scan` or `ccadb` |
+| `name`, `source` | Subject name (component name if absent) and `ccadb` for [CCADB reference data](#ccadb-reference-data), otherwise `scan` |
 | `sha256`, `bom-ref` | Whole-certificate SHA-256 when unambiguous, and the component reference when present. The 1.7 `fingerprint` covers only the signed portion. |
-| `ca`, `caKnown` | For scanned certificates, `ca` reflects `basicConstraints` and `caKnown` says whether the flag is available. CycloneDX 1.6 has no extensions, so `caKnown` is false. |
+| `ca`, `caKnown` | For certificate components, `ca` reflects `basicConstraints` and `caKnown` says whether the flag is available. CycloneDX 1.6 has no extensions, so `caKnown` is false. |
 | `trustAnchor` | Whether the scanner recorded `cbomkit:trustAnchor` |
 | `algorithm`, `curve`, `ellipticCurve`, `size` | Subject key algorithm name, curve identifiers and key size in bits, when reported |
 | `rootPrograms`, `intermediatePrograms` | CCADB program names for each role, or empty lists |
 | `notValidBefore`, `notValidAfter` | Validity dates when reported |
 
-When `cbomkit:publicIssuer*` properties identify an issuer outside the scan, `eval` adds one final `source: ccadb` entry. Its name comes from the child's issuer name and `ca` is true. The entry has no `bom-ref`, dates, curve fields or size. It combines program names across matches in `programs`. Older reports lack separate program roles, so both role lists stay empty. If several fingerprints or algorithms match, the corresponding scalar field stays absent.
+When a report supplies `cbomkit:publicIssuer*` properties instead of an issuer link, `eval` adds one final `source: ccadb` entry. Its name comes from the child's issuer name and `ca` is true. The entry has no `bom-ref`, dates, curve fields or size. It combines program names across matches in `programs`. Older reports lack separate program roles, so both role lists stay empty. If several fingerprints or algorithms match, the corresponding scalar field stays absent.
 
 ### Policy examples
 
