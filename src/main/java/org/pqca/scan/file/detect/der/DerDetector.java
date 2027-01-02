@@ -22,7 +22,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.MaterialContext;
 
-/** Checks whether a single DER or BER sequence spans the whole input. */
 public final class DerDetector implements Detector<MaterialContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull MaterialContext context) {

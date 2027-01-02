@@ -28,7 +28,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-/** The policy supplies the decision; the inventory supplies the identity and evidence. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record Finding(
         @Nonnull String rule,

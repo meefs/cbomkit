@@ -29,7 +29,6 @@ import land.oras.ManifestDescriptor;
 import land.oras.Platform;
 import land.oras.utils.Const;
 
-/** Chooses one image manifest from an image index, following nested indexes. */
 final class ManifestSelector {
     @Nonnull
     private static final Pattern DIGEST =
@@ -37,7 +36,6 @@ final class ManifestSelector {
 
     private ManifestSelector() {}
 
-    /** Follow nested indexes to the digest of one image manifest. */
     @Nonnull
     static String resolve(
             @Nonnull ManifestDescriptor selected, @Nonnull Function<String, Index> readIndex)
@@ -60,7 +58,6 @@ final class ManifestSelector {
         return digest(selected.getDigest());
     }
 
-    /** A sole manifest, or else the unique Linux manifest for the host CPU. */
     @Nonnull
     static ManifestDescriptor select(@Nonnull Index index) throws IOException {
         // A single manifest needs no platform selection.
@@ -97,7 +94,6 @@ final class ManifestSelector {
                 || Const.DOCKER_MANIFEST_MEDIA_TYPE.equals(mediaType);
     }
 
-    /** A supported content digest, validated before it is used to address a blob. */
     @Nonnull
     static String digest(@Nullable String value) throws IOException {
         if (value == null || !DIGEST.matcher(value).matches()) {

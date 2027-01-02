@@ -27,7 +27,6 @@ import org.pqca.scan.file.detect.ScanPostProcessor;
 import org.pqca.scan.file.detect.ScanPostProcessor.JarSignatureContext;
 import org.pqca.scan.file.material.ObservedCmsSignature.SignerRole;
 
-/** Pairs JAR signature files and CMS blocks by name, independently of scan order. */
 public final class JarSignatureResolver implements ScanPostProcessor<JarSignatureContext> {
     @Nonnull
     private static final Pattern BLOCK =
@@ -58,7 +57,6 @@ public final class JarSignatureResolver implements ScanPostProcessor<JarSignatur
         }
     }
 
-    /** Preserve the exact parent path so separate unpacked JARs cannot share a signer by name. */
     @Nonnull
     private static String baseName(@Nonnull String path) {
         int start = path.lastIndexOf('/') + 1;

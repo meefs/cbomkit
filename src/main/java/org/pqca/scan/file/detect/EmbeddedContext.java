@@ -20,7 +20,6 @@ package org.pqca.scan.file.detect;
 import jakarta.annotation.Nonnull;
 import java.io.IOException;
 
-/** Reports decoded values for analysis by the scanner's embedded detectors. */
 @FunctionalInterface
 public interface EmbeddedContext {
     /**

@@ -27,7 +27,6 @@ import org.pqca.scan.file.detect.ScanPostProcessor;
 import org.pqca.scan.file.detect.ScanPostProcessor.CertificateTrustContext;
 import org.pqca.scan.file.material.ObservedCertificate;
 
-/** Trust sources in one scanned filesystem. Only files that survive the scan filters contribute. */
 public final class TrustAnchorResolver implements ScanPostProcessor<CertificateTrustContext> {
     // Match generated bundles by name. Their siblings can be server certificates or extended
     // OpenSSL bundles (ca-bundle.trust.crt) containing both trusted and rejected certificates.
@@ -64,7 +63,6 @@ public final class TrustAnchorResolver implements ScanPostProcessor<CertificateT
     @Nonnull private final List<String> custom;
     @Nullable private final Path directoryRoot;
 
-    /** A directory scan can start inside a system trust directory. Images use only target paths. */
     public TrustAnchorResolver(@Nonnull List<String> custom, @Nullable Path directoryRoot) {
         this.custom = List.copyOf(custom);
         this.directoryRoot = directoryRoot;

@@ -34,7 +34,6 @@ import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.MaterialContext;
 import org.pqca.scan.file.detect.pkcs7.Pkcs7Parser;
 
-/** Reads PKCS#7 envelopes from the attribute certificate table of a PE32 or PE32+ image. */
 final class AuthenticodeParser {
     private static final int MAX_ENTRIES = 256;
     private static final int CERTIFICATE_HEADER = 8;

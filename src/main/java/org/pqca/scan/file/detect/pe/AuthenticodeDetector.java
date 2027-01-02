@@ -22,7 +22,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.MaterialContext;
 
-/** Checks for a DOS header large enough to hold the PE signature offset at 0x3c. */
 public final class AuthenticodeDetector implements Detector<MaterialContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull MaterialContext context) {

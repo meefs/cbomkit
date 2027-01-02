@@ -45,11 +45,9 @@ import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo;
 import org.bouncycastle.asn1.x509.X509ObjectIdentifiers;
 import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 
-/** Maps key facts independently of the container that supplied them. */
 public final class KeyMapper {
     private KeyMapper() {}
 
-    /** The PKCS#8 encryption scheme only describes how the private key is protected. */
     @Nonnull
     public static PrivateKey encryptedPrivateKey(
             @Nonnull AlgorithmIdentifier scheme,
@@ -59,7 +57,6 @@ public final class KeyMapper {
                 location, format, null, Pkcs8ProtectionMapper.securedBy(scheme, location));
     }
 
-    /** Preserve a protection label the container's mapper rejected, even if JCA knows the name. */
     @Nonnull
     public static Algorithm unmappedProtection(
             @Nonnull String name, @Nonnull DetectionLocation location) {
@@ -68,7 +65,6 @@ public final class KeyMapper {
         return algorithm;
     }
 
-    /** A PKCS#10 request carries the subject's public key and must use version zero. */
     @Nonnull
     public static Optional<PublicKey> requestKey(
             @Nonnull CertificationRequest request, @Nonnull DetectionLocation location)
@@ -82,7 +78,6 @@ public final class KeyMapper {
                 : Optional.empty();
     }
 
-    /** A symmetric key can have a known size even when its algorithm is unspecified. */
     @Nonnull
     public static SecretKey secretKey(
             @Nonnull String format,
@@ -129,7 +124,6 @@ public final class KeyMapper {
                 location);
     }
 
-    /** A private key whose public half is available from its container. */
     @Nonnull
     public static PrivateKey privateKey(
             @Nullable SubjectPublicKeyInfo info,

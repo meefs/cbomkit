@@ -23,7 +23,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.EmbeddedContext;
 import org.pqca.scan.file.detect.FileContent;
 
-/** Inspects one layer of base64 values in Kubernetes manifests and kubeconfigs. */
 public final class KubernetesDetector implements Detector<EmbeddedContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull EmbeddedContext context)

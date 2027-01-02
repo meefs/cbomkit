@@ -22,7 +22,6 @@ import java.io.IOException;
 import java.util.List;
 import org.pqca.scan.file.detect.Detector.Findings;
 
-/** Runs detectors in order until a finding covers the entire input. */
 public final class DetectorChain {
     @Nonnull static final DetectorChain EMPTY = new DetectorChain(List.of());
 

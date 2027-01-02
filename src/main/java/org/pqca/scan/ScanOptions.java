@@ -28,7 +28,6 @@ import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Model.OptionSpec;
 import picocli.CommandLine.TypeConversionException;
 
-/** Shared option builders and additional options for one scanner subcommand. */
 public final class ScanOptions {
     @Nonnull private final List<OptionSpec> additional = new ArrayList<>();
 
@@ -87,12 +86,10 @@ public final class ScanOptions {
         return phase;
     }
 
-    /** Keep the spec on the plugin and read its resolved value in {@link ScannerPlugin#scan}. */
     public void addOption(@Nonnull OptionSpec option) {
         additional.add(option);
     }
 
-    /** Build the shared options after the scanner has set its defaults. */
     public void addTo(@Nonnull CommandSpec command) {
         // Show output and exclusion defaults only when the plugin supplies them.
         for (final OptionSpec.Builder option : List.of(output, ignore)) {

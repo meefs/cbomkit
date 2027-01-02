@@ -39,7 +39,6 @@ import org.pqca.scan.file.detect.pkcs7.Pkcs7Parser;
 import org.pqca.scan.file.material.KeyMapper;
 import org.pqca.scan.file.material.ObservedCertificate;
 
-/** Reads one complete ASN.1 object and reports its key, certificates or CMS signatures. */
 final class DerParser {
     private DerParser() {}
 

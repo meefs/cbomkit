@@ -32,7 +32,6 @@ import org.pqca.files.PathFilter;
 import org.pqca.files.ignore.IgnoreFile;
 import org.pqca.files.ignore.IgnorePatterns;
 
-/** The original scan target and the files to leave out. */
 public final class ScanRequest {
     @Nonnull private final String target;
     @Nonnull private final IgnorePatterns ignorePatterns;
@@ -65,7 +64,6 @@ public final class ScanRequest {
         return target;
     }
 
-    /** Virtual filesystems such as images only use the supplied ignore patterns. */
     @Nonnull
     public IgnorePatterns ignorePatterns() {
         return ignorePatterns;
@@ -76,7 +74,6 @@ public final class ScanRequest {
         return onSkip;
     }
 
-    /** Resolve the local target and combine the scanner's filter with the request's exclusions. */
     @Nonnull
     public DirectoryTree targetDirectory(@Nonnull PathFilter scannerFilter) throws IOException {
         // Code scans and plugins stop on the first traversal error.

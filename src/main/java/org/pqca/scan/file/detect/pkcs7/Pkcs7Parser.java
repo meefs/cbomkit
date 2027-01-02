@@ -40,11 +40,9 @@ import org.pqca.scan.file.material.ObservedCertificate;
 import org.pqca.scan.file.material.ObservedCmsSignature;
 import org.pqca.scan.file.material.ObservedCmsSignature.SignerRole;
 
-/** Reads certificates, CMS signatures and their RFC 3161 time stamps without verifying them. */
 public final class Pkcs7Parser {
     private Pkcs7Parser() {}
 
-    /** The source and traversal state shared by signers in one CMS block or PE image. */
     private record Input(
             @Nonnull String format,
             @Nonnull DetectionLocation source,

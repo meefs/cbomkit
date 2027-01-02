@@ -31,7 +31,6 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.operator.OperatorCreationException;
 import org.bouncycastle.operator.jcajce.JcaContentVerifierProviderBuilder;
 
-/** One certificate discovery and whether its keystore entry explicitly declares trust. */
 public record ObservedCertificate(
         @Nonnull Certificate node, @Nonnull X509CertificateHolder holder, boolean trustedEntry) {
     // The JDK's EC provider accepts named curves but rejects explicit curve parameters.
@@ -46,7 +45,6 @@ public record ObservedCertificate(
         return from(holder, format, location, null);
     }
 
-    /** OpenSSL purposes affect the component identity independently of keystore trust. */
     @Nonnull
     public static ObservedCertificate from(
             @Nonnull X509CertificateHolder holder,
@@ -58,7 +56,6 @@ public record ObservedCertificate(
         return new ObservedCertificate(node, holder, false);
     }
 
-    /** Only an explicit trusted certificate entry declares trust in a keystore. */
     @Nonnull
     public static ObservedCertificate fromKeyStore(
             @Nonnull X509CertificateHolder holder,
@@ -77,7 +74,6 @@ public record ObservedCertificate(
         return from(holder, "DER", location);
     }
 
-    /** Copies with different OpenSSL trust settings have distinct component identities. */
     @Nonnull
     public String identity() {
         return node.getIdentity().orElseThrow();

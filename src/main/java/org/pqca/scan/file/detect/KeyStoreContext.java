@@ -22,7 +22,6 @@ import jakarta.annotation.Nonnull;
 import java.util.List;
 import org.pqca.scan.file.material.ObservedCertificate;
 
-/** Marks a recognized store's location and reports any readable entries. */
 @FunctionalInterface
 public interface KeyStoreContext {
     void addKeyStore(

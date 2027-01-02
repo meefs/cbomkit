@@ -27,7 +27,6 @@ import jakarta.annotation.Nullable;
 import org.pqca.scan.file.detect.openssh.OpenSshParser.OpenSshCipher;
 import org.pqca.scan.file.material.KeyMapper;
 
-/** Maps the cipher and optional bcrypt parameters from an OpenSSH private key. */
 final class OpenSshProtectionMapper {
     @Nonnull private static final OpenSshCipherMapper OPENSSH = new OpenSshCipherMapper();
 

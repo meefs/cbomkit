@@ -30,7 +30,6 @@ import org.pqca.scan.file.detect.ScanPostProcessor;
 import org.pqca.scan.file.detect.ScanPostProcessor.CertificateIssuerContext;
 import org.pqca.scan.file.material.ObservedCertificate;
 
-/** Verifies issuer relationships between certificates observed in the scanned filesystem. */
 public final class CertificateIssuerResolver
         implements ScanPostProcessor<CertificateIssuerContext> {
     @Override

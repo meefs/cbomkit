@@ -65,7 +65,6 @@ import org.pqca.scan.file.detect.credentials.Expression.Function;
  * and Unicode escapes and scans the decoded text again; this engine scans the text as it is.
  */
 final class Betterleaks {
-    /** Keep the primary secret's byte offsets and all matched lines, including optional parts. */
     record Finding(
             @Nonnull String ruleId,
             @Nonnull Confidence confidence,
@@ -85,7 +84,6 @@ final class Betterleaks {
         }
     }
 
-    /** Classpath resource of the pinned rule file. */
     @Nonnull private static final String RULES = "/betterleaks/betterleaks.toml";
 
     // Betterleaks' default allow comments.
@@ -109,7 +107,6 @@ final class Betterleaks {
             @Nullable Expression filter,
             @Nullable Part part) {}
 
-    /** The pinned optional parts use a symmetric line window, sometimes also bounded by columns. */
     private record Part(@Nonnull Rule rule, int lines, int columns) {
         @Nonnull
         private static final Pattern WINDOW = Pattern.compile("([0-9]{1,9})L(?:,([0-9]{1,9})C)?");
@@ -196,7 +193,6 @@ final class Betterleaks {
         @Nonnull static final Betterleaks ENGINE = loadDefaultRules();
     }
 
-    /** The engine over the pinned default rules, loaded on first use. */
     @Nonnull
     static Betterleaks defaultRules() {
         return Default.ENGINE;
@@ -215,7 +211,6 @@ final class Betterleaks {
         }
     }
 
-    /** Compiles a parsed rule file. A rule it cannot run is listed in {@link #skipped()}. */
     @Nonnull
     static Betterleaks of(@Nonnull JsonNode config) {
         // Index supporting rules first so references can point forward in the configuration.
@@ -324,13 +319,11 @@ final class Betterleaks {
                 : null;
     }
 
-    /** The rules left out, each with the reason, in file order. */
     @Nonnull
     Map<String, String> skipped() {
         return skipped;
     }
 
-    /** Include parts for Betterleaks' isolated match tests, never as standalone findings. */
     @Nonnull
     private Stream<Rule> allRules() {
         return rules.stream()
@@ -342,7 +335,6 @@ final class Betterleaks {
         return allRules().map(Rule::id).distinct().toList();
     }
 
-    /** The engine with only one of its rules, as Betterleaks tests a rule. */
     @Nonnull
     Betterleaks only(@Nonnull String ruleId) {
         return new Betterleaks(
@@ -352,7 +344,6 @@ final class Betterleaks {
                 prefilter);
     }
 
-    /** The findings in a file's text. A path the prefilter excludes, e.g. a lockfile, has none. */
     @Nonnull
     List<Finding> scan(@Nonnull String path, @Nonnull String text) {
         return scan(path, text, Confidence.LOW);
@@ -363,7 +354,6 @@ final class Betterleaks {
         return scan(path, text, minimum, IGNORE);
     }
 
-    /** Go's attributes are a map[string]string. Missing keys read as empty strings. */
     private static final class Attributes extends HashMap<String, String> {
         @Override
         public String get(Object key) {
@@ -427,7 +417,6 @@ final class Betterleaks {
         return findings;
     }
 
-    /** File-local state shared by primary and component filters. */
     private static final class Input {
         @Nonnull final byte[] raw;
         @Nonnull final String fragment;
@@ -508,7 +497,6 @@ final class Betterleaks {
         return matches;
     }
 
-    /** A match that passed the filters, with Betterleaks' location for precedence checks. */
     private record Accepted(
             @Nonnull Rule rule,
             @Nonnull Confidence confidence,
@@ -540,7 +528,6 @@ final class Betterleaks {
         }
     }
 
-    /** The match as Betterleaks reports it, or {@code null} when it is dropped. */
     @Nullable private Accepted accept(@Nonnull Rule rule, @Nonnull Matcher m, @Nonnull Input input) {
         // Keep the original byte offsets for the filter's view of the match.
         String fragment = input.fragment;
@@ -625,7 +612,6 @@ final class Betterleaks {
                 rule.part == null ? List.of() : new ArrayList<>());
     }
 
-    /** Betterleaks' captureSpan: the chosen group, the first non-empty one, or the whole match. */
     @Nonnull
     private static int[] valueSpan(@Nonnull Matcher m, int group, int start, int end) {
         // Honor an explicit capture group even when it did not participate in this match.
@@ -650,7 +636,6 @@ final class Betterleaks {
         return rejects(filter, values, FUNCTIONS, errors);
     }
 
-    /** Whether a filter rejects a match. One that fails to evaluate keeps it. */
     private static boolean rejects(
             @Nonnull Expression filter,
             @Nonnull Map<String, Object> values,
@@ -664,7 +649,6 @@ final class Betterleaks {
         }
     }
 
-    /** Betterleaks' isSuppressedByOwner: a more specific, overlapping match contains the secret. */
     private static boolean suppressed(@Nonnull Accepted match, @Nonnull List<Accepted> accepted) {
         // A rule's own matches cannot suppress each other.
         for (Accepted owner : accepted) {
@@ -699,7 +683,6 @@ final class Betterleaks {
                         || b.startLine() == a.endLine && b.startColumn <= a.endColumn);
     }
 
-    /** The last CR or LF before an offset, or -1. */
     private static int lastLineBreak(@Nonnull String s, int before) {
         for (int i = before - 1; i >= 0; i--) {
             char c = s.charAt(i);
@@ -711,7 +694,6 @@ final class Betterleaks {
         return -1;
     }
 
-    /** The first CR or LF from an offset, or the length. */
     private static int nextLineBreak(@Nonnull String s, int from) {
         for (int i = from; i < s.length(); i++) {
             char c = s.charAt(i);
@@ -723,7 +705,6 @@ final class Betterleaks {
         return s.length();
     }
 
-    /** Betterleaks matches keywords with ASCII case folding only. */
     @Nonnull
     private static String asciiLower(@Nonnull String s) {
         char[] chars = s.toCharArray();
@@ -736,7 +717,6 @@ final class Betterleaks {
         return new String(chars);
     }
 
-    /** Byte offsets of line starts, numbered from one, as Betterleaks' location.go counts them. */
     private static final class Lines {
         @Nonnull private final int[] starts;
         private final int length;
@@ -770,7 +750,6 @@ final class Betterleaks {
             return starts[line - 1];
         }
 
-        /** The offset after a line's newline, or the end of the text. */
         int endOfLineIncluding(int line) {
             return line < starts.length ? starts[line] : length;
         }
@@ -798,7 +777,6 @@ final class Betterleaks {
                                             Expression.string(args.getFirst()),
                                             Expression.string(args.get(1))));
 
-    /** The names of the functions a filter can call besides Expr's builtins. */
     @Nonnull
     private static final Set<String> FUNCTION_NAMES =
             Set.of(
@@ -810,7 +788,6 @@ final class Betterleaks {
                     "findMatch",
                     "setConfidence");
 
-    /** The Shannon entropy of the bytes, in bits. */
     static double entropy(@Nonnull String bytes) {
         if (bytes.isEmpty()) {
             return 0;
@@ -834,7 +811,6 @@ final class Betterleaks {
         return entropy;
     }
 
-    /** Bytes per cl100k_base token: high for words, low for random strings. */
     static double tokenRatio(@Nonnull String bytes) {
         // Betterleaks strips line breaks only for short values.
         String analyzed = bytes;
@@ -848,7 +824,6 @@ final class Betterleaks {
         return tokens == 0 ? 0 : (double) analyzed.length() / tokens;
     }
 
-    /** Whether any value matches any pattern. Betterleaks joins the patterns into one regex. */
     private static boolean matchesAny(@Nullable Object values, @Nullable Object patterns) {
         if (!(patterns instanceof List<?> list) || list.isEmpty()) {
             return false;
@@ -874,7 +849,6 @@ final class Betterleaks {
         }
     }
 
-    /** Whether any value contains any term, both lowered as Go's strings.ToLower lowers them. */
     private static boolean containsAny(@Nullable Object values, @Nullable Object terms) {
         if (!(terms instanceof List<?> list) || list.isEmpty()) {
             return false;
@@ -903,7 +877,6 @@ final class Betterleaks {
                 values, s -> list.stream().anyMatch(p -> s.startsWith(Expression.string(p))));
     }
 
-    /** The leftmost match of the pattern, or an empty string. */
     @Nonnull
     private static String findMatch(@Nonnull String s, @Nonnull String pattern) {
         Matcher m =
@@ -912,7 +885,6 @@ final class Betterleaks {
         return m.find() ? s.substring(m.start(), m.end()) : "";
     }
 
-    /** A string, or a list whose items are all strings, with an item that passes the test. */
     private static boolean anyString(@Nullable Object values, @Nonnull Predicate<String> test) {
         if (values instanceof String s) {
             return test.test(s);

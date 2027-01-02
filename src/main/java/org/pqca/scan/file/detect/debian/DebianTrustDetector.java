@@ -25,13 +25,11 @@ import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.FindingLocation;
 import org.pqca.scan.file.detect.TrustAnchorContext;
 
-/** Reports Debian's locally installed and explicitly enabled packaged CA certificates. */
 public final class DebianTrustDetector implements Detector<TrustAnchorContext> {
     private static final String LOCAL_DIRECTORY = "usr/local/share/ca-certificates/";
 
     @Nullable private final Path directoryRoot;
 
-    /** Image scans use only paths within the image and pass {@code null} as the root. */
     public DebianTrustDetector(@Nullable Path directoryRoot) {
         this.directoryRoot = directoryRoot;
     }

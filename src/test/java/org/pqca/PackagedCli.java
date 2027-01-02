@@ -29,7 +29,6 @@ import java.util.concurrent.TimeUnit;
 import org.cyclonedx.Version;
 import org.cyclonedx.parsers.JsonParser;
 
-/** Run the assembled launcher outside the source tree with an isolated action environment. */
 final class PackagedCli {
     static final Path FILE_FIXTURES = Path.of("target/theia-fixtures").toAbsolutePath();
     static final Path CLI = Path.of("target/cbomkit-dist/cbomkit/cbomkit").toAbsolutePath();

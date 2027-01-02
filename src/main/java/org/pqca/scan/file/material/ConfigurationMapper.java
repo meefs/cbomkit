@@ -27,7 +27,6 @@ import jakarta.annotation.Nonnull;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Builds a configuration and its configured assets from the settings approved by FileContext. */
 public final class ConfigurationMapper {
     @Nonnull public static final String OPENSSL_FORMAT = "openssl";
 

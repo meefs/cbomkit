@@ -29,7 +29,6 @@ import java.util.List;
 import java.util.Locale;
 import org.pqca.scanning.LanguageAdapter;
 
-/** Sources and expected evidence for both the published and custom language builds. */
 final class Checkout {
     static final Path ROOT = Path.of("src/test/fixtures/checkout").toAbsolutePath();
 
@@ -51,7 +50,6 @@ final class Checkout {
         return to;
     }
 
-    /** Use the dependency as the source of truth, independent of CLI discovery. */
     static List<String> bundledLanguages() {
         return LanguageAdapter.bundled().keySet().stream()
                 .map(language -> language.name().toLowerCase(Locale.ROOT))

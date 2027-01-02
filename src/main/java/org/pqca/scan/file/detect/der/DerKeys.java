@@ -44,7 +44,6 @@ import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.crypto.params.RSAKeyParameters;
 import org.bouncycastle.crypto.util.SubjectPublicKeyInfoFactory;
 
-/** Reads key containers and wraps standalone PKCS#1 and SEC1 keys as SPKI or PKCS#8. */
 final class DerKeys {
     private DerKeys() {}
 
@@ -141,7 +140,6 @@ final class DerKeys {
         return new PrivateKeyInfo(rsa, key);
     }
 
-    /** RFC 8017: only the multi-prime version has a nonempty list of extra CRT triples. */
     private static boolean validOtherPrimes(
             @Nonnull ASN1Sequence sequence, @Nonnull BigInteger version) {
         // Two-prime keys use version zero and have no extra prime information.

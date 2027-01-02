@@ -27,7 +27,6 @@ import java.nio.file.Path;
 import land.oras.ContainerRef;
 import land.oras.LayoutRef;
 
-/** What an image target names: a local OCI layout or a registry image. */
 sealed interface ImageReference {
     /**
      * An OCI layout directory.

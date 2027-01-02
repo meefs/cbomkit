@@ -37,7 +37,6 @@ import org.pqca.scan.file.material.Asn1AlgorithmMapper;
 import org.pqca.scan.file.material.KeyMapper;
 import org.pqca.scan.file.material.ObservedOpenPgpKey;
 
-/** Resolves the packet's algorithm, role and protection together. */
 final class OpenPgpKeyMapper {
     @Nonnull private static final OpenPgpPublicKeyMapper OPENPGP = new OpenPgpPublicKeyMapper();
     @Nonnull private static final OpenPgpCipherMapper CIPHERS = new OpenPgpCipherMapper();

@@ -70,7 +70,6 @@ public final class DirectoryTree implements FileTree {
         }
     }
 
-    /** The directory that file locations are relative to. */
     @Nonnull
     public Path root() {
         return root;

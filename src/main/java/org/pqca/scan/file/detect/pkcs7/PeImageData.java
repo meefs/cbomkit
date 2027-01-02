@@ -33,7 +33,6 @@ import org.bouncycastle.asn1.cms.ContentInfo;
 import org.bouncycastle.asn1.x509.DigestInfo;
 import org.pqca.scan.file.material.Asn1AlgorithmMapper;
 
-/** A temporary view of the SpcIndirectDataContent signed by an Authenticode PE signer. */
 record PeImageData(@Nonnull ASN1Sequence indirect) {
     private static final ASN1ObjectIdentifier SPC_INDIRECT_DATA = microsoft.branch("2.1.4");
     private static final ASN1ObjectIdentifier SPC_PE_IMAGE_DATA = microsoft.branch("2.1.15");

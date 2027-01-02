@@ -20,7 +20,6 @@ package org.pqca.scan.file.detect;
 import jakarta.annotation.Nonnull;
 import java.util.BitSet;
 
-/** One contiguous span of a finding, with one-based, inclusive line numbers. */
 public record LineRange(int first, int last) {
     public LineRange {
         // BitSet.set requires an exclusive end index.

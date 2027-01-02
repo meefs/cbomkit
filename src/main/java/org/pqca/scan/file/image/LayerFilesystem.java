@@ -272,7 +272,6 @@ final class LayerFilesystem implements FileTree, AutoCloseable {
         }
     }
 
-    /** Visits scannable regular files that survive every layer, by their path in the image. */
     @Override
     public void forEach(@Nonnull Visitor visitor) throws IOException {
         for (Entry entry : visible.values()) {

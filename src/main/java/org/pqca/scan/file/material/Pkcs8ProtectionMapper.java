@@ -38,7 +38,6 @@ import org.bouncycastle.asn1.pkcs.PBKDF2Params;
 import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 
-/** Maps the encryption scheme of a PKCS#8 EncryptedPrivateKeyInfo. */
 final class Pkcs8ProtectionMapper {
     @Nonnull private static final String PBKDF2_OID = PKCSObjectIdentifiers.id_PBKDF2.getId();
     @Nonnull private static final Pkcs8PbeMapper PKCS8 = new Pkcs8PbeMapper();

@@ -43,18 +43,15 @@ import org.bouncycastle.util.io.StreamOverflowException;
 import org.pqca.scan.file.material.ObservedOpenPgpSignature;
 import org.pqca.scan.file.material.ObservedOpenPgpSignature.SignerRole;
 
-/** Reads detached and inline document signatures, skipping the signed content. */
 public final class OpenPgpSignatureDecoder {
     public static final int MAX_PACKETS = 256;
     private static final int MAX_EXPANDED_BYTES = 4 * 1024 * 1024;
     private static final int MAX_SIGNATURE_BYTES = 256 * 1024;
 
-    /** A definite-length packet has one tag octet and at most five length octets. */
     public static final int MAX_PACKET_BYTES = MAX_SIGNATURE_BYTES + 6;
 
     private OpenPgpSignatureDecoder() {}
 
-    /** A container signature value must hold exactly one binary signature packet. */
     @Nullable public static ObservedOpenPgpSignature decodePacket(
             @Nonnull byte[] bytes, @Nonnull DetectionLocation source, @Nonnull SignerRole role) {
         try (var packets = BCPGInputStream.wrap(new ByteArrayInputStream(bytes))) {
@@ -71,7 +68,6 @@ public final class OpenPgpSignatureDecoder {
         }
     }
 
-    /** All signature and message blocks in one input share these limits. */
     static final class Limits {
         private int packets;
         private long remainingBytes = MAX_EXPANDED_BYTES;
@@ -218,7 +214,6 @@ public final class OpenPgpSignatureDecoder {
                 : Arrays.stream(integers).allMatch(integer -> integer.getValue().signum() > 0);
     }
 
-    /** RFC 9580 section 4.2: a signature, unlike literal data, has a definite length. */
     private static long signatureLength(@Nonnull DataInputStream input) throws IOException {
         // Legacy headers encode the number of length octets in their two low bits.
         int header = input.readUnsignedByte();

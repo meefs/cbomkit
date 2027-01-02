@@ -21,13 +21,11 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.util.Optional;
 
-/** How likely a credential found in a file is to be real, as Betterleaks rates it. */
 public enum Confidence {
     LOW,
     MEDIUM,
     HIGH;
 
-    /** Generic matches without supporting context are left out by default. */
     @Nonnull public static final Confidence DEFAULT = MEDIUM;
 
     @Nonnull

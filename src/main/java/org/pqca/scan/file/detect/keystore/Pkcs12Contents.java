@@ -30,7 +30,6 @@ import org.bouncycastle.pkcs.PKCS12PfxPdu;
 import org.bouncycastle.pkcs.PKCS12SafeBag;
 import org.bouncycastle.pkcs.PKCS12SafeBagFactory;
 
-/** Inspects PKCS#12 contents that Java's KeyStore API silently skips. */
 final class Pkcs12Contents {
     @Nonnull private final ContentInfo[] safes;
 
@@ -50,7 +49,6 @@ final class Pkcs12Contents {
         return false;
     }
 
-    /** OpenSSL's certificate-only exports lack Java's trusted-entry attribute. */
     @Nonnull
     List<CertificateBag> certificates() {
         // Only inspect bags available without a password.

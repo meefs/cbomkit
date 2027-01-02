@@ -28,7 +28,6 @@ import java.nio.file.Path;
 import org.cyclonedx.Version;
 import org.cyclonedx.parsers.JsonParser;
 
-/** Validate the original JSON. A round trip through Bom can change optional fields and links. */
 final class CbomReader {
     private static final JsonMapper JSON =
             JsonMapper.builder()

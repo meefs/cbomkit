@@ -157,7 +157,6 @@ class OpenSslTrustSettingsTest {
         assertEquals(3, Set.copyOf(names).size());
     }
 
-    /** A p11-kit openssl-bundle mixes anchors, settings, known and distrusted certificates. */
     @ParameterizedTest
     @EnumSource(
             value = Version.class,
@@ -369,7 +368,6 @@ class OpenSslTrustSettingsTest {
                 .toList();
     }
 
-    /** The cbomkit properties of a component by name without the namespace, in report order. */
     private static Map<String, List<String>> properties(JsonNode component) {
         var properties = new HashMap<String, List<String>>();
         for (var property : component.path("properties")) {

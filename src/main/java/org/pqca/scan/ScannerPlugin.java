@@ -24,13 +24,10 @@ import java.util.List;
 import java.util.function.Consumer;
 import org.cyclonedx.model.LifecycleChoice.Phase;
 
-/** A classpath service that provides one subcommand of {@code cbomkit scan}. */
 public interface ScannerPlugin {
-    /** Unique subcommand name, for example {@code image}. */
     @Nonnull
     String commandName();
 
-    /** One-line description shown in command help. */
     @Nonnull
     String description();
 
@@ -41,7 +38,6 @@ public interface ScannerPlugin {
     @Nonnull
     String targetPlaceholder();
 
-    /** Lifecycle phase for both CLI and direct scans when the caller has not specified one. */
     @Nullable default Phase defaultPhase() {
         return null;
     }

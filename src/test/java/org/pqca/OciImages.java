@@ -33,7 +33,6 @@ import land.oras.OCILayout;
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream;
 
-/** Write a local OCI layout with a plain base layer and gzip-compressed upper layers. */
 final class OciImages {
     private OciImages() {}
 

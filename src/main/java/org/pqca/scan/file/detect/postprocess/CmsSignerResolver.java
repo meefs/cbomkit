@@ -31,7 +31,6 @@ import org.pqca.scan.file.material.ObservedCmsSignature.IssuerSerial;
 import org.pqca.scan.file.material.ObservedCmsSignature.SignerIdentifier;
 import org.pqca.scan.file.material.ObservedCmsSignature.SubjectKeyId;
 
-/** Match CMS identifiers to scanned certificates without verifying signatures. */
 public final class CmsSignerResolver implements ScanPostProcessor<CmsSignerContext> {
     @Override
     public void process(@Nonnull CmsSignerContext context) throws IOException {

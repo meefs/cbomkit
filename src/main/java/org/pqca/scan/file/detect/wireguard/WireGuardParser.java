@@ -24,7 +24,6 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 
-/** Reads the sections and key assignments recognized by WireGuard's {@code wg} tool. */
 final class WireGuardParser {
     private static final int KEY_BYTES = 32;
     private static final int ENCODED_LENGTH = 44;
@@ -37,7 +36,6 @@ final class WireGuardParser {
         PRESHARED
     }
 
-    /** The decoded bytes and the character range of their original, possibly spaced, value. */
     record Property(@Nonnull Role role, @Nonnull byte[] bytes, int start, int end) {}
 
     @Nonnull

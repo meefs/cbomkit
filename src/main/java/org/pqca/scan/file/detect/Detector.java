@@ -27,7 +27,6 @@ import java.io.IOException;
  */
 @FunctionalInterface
 public interface Detector<C> {
-    /** The chain can supply any of these interfaces. Coverage stays with FileContext. */
     interface Findings
             extends ArmoredMaterialContext,
                     KeyStoreContext,
@@ -36,6 +35,5 @@ public interface Detector<C> {
                     TrustAnchorContext,
                     EmbeddedContext {}
 
-    /** Return without reporting findings when the input does not match this detector. */
     void detect(@Nonnull FileContent file, @Nonnull C context) throws IOException;
 }

@@ -36,13 +36,11 @@ import org.bouncycastle.asn1.tsp.TSTInfo;
 import org.bouncycastle.asn1.x509.AlgorithmIdentifier;
 import org.pqca.scan.file.material.ObservedCmsSignature.SignerRole;
 
-/** Reads direct RFC 3161 time stamps and, on PE signers, nested Authenticode signatures. */
 record CmsUnsignedAttributes(
         @Nonnull List<Timestamp> timestamps, @Nonnull List<ContentInfo> nestedSignatures) {
     private static final ASN1ObjectIdentifier SPC_RFC3161 = microsoft.branch("3.3.1");
     private static final ASN1ObjectIdentifier SPC_NESTED_SIGNATURE = microsoft.branch("2.4.1");
 
-    /** A view of one token for mapping. Its complete ContentInfo identifies copies of the token. */
     record Timestamp(
             @Nonnull ContentInfo token,
             @Nonnull AlgorithmIdentifier imprintAlgorithm,

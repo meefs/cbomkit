@@ -80,7 +80,6 @@ final class JsonWebKeyAlgorithms {
 
     private JsonWebKeyAlgorithms() {}
 
-    /** The algorithm of an asymmetric key, refining the one its public key identifies. */
     @Nonnull
     static IAlgorithm asymmetric(
             @Nonnull JsonWebKey key,
@@ -93,7 +92,6 @@ final class JsonWebKeyAlgorithms {
         };
     }
 
-    /** The algorithm {@code alg} names for a symmetric key of this size, if any. */
     @Nonnull
     static Optional<IAlgorithm> secret(
             @Nonnull JsonWebKey key, @Nonnull DetectionLocation location) {
@@ -130,7 +128,6 @@ final class JsonWebKeyAlgorithms {
                 });
     }
 
-    /** A wrapping key may omit either hint, but every declared operation must be for wrapping. */
     private static boolean permitsWrapping(@Nonnull JsonWebKey key) {
         // RFC 7517 groups key wrapping under the encryption use.
         if (key.use() != Purpose.UNSPECIFIED && key.use() != Purpose.ENCRYPTION) {
@@ -220,7 +217,6 @@ final class JsonWebKeyAlgorithms {
         return stated.equals(EnumSet.of(Purpose.ENCRYPTION)) ? new ECDH(curve) : decoded;
     }
 
-    /** Certificates name the same schemes, so both report the same algorithm and identifier. */
     @Nonnull
     private static Optional<IAlgorithm> signature(
             @Nonnull String name, @Nonnull DetectionLocation location) {
@@ -228,7 +224,6 @@ final class JsonWebKeyAlgorithms {
                 .map(IAlgorithm.class::cast);
     }
 
-    /** Neither {@code use} nor {@code key_ops} states the other purpose. */
     private static boolean agrees(@Nonnull JsonWebKey key, @Nonnull Purpose purpose) {
         var stated = purposes(key);
         stated.remove(purpose);
@@ -263,12 +258,10 @@ final class JsonWebKeyAlgorithms {
         return key.algorithm() == null ? "" : key.algorithm();
     }
 
-    /** The digest size that ends the name, e.g. 256 in {@code PS256} or {@code RSA-OAEP-256}. */
     private static int digestBits(@Nonnull String alg) {
         return Integer.parseInt(alg.substring(alg.length() - 3));
     }
 
-    /** The AES key size in the name, e.g. 128 in {@code A128KW}. */
     private static int aesBits(@Nonnull String alg) {
         return Integer.parseInt(alg.substring(1, 4));
     }

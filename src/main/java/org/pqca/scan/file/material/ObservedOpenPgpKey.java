@@ -20,6 +20,5 @@ package org.pqca.scan.file.material;
 import com.ibm.mapper.model.Key;
 import jakarta.annotation.Nonnull;
 
-/** OpenPGP identifies a key by its packet fingerprint, independently of its DER encoding. */
 public record ObservedOpenPgpKey(
         @Nonnull Key key, @Nonnull String keyId, @Nonnull String fingerprint) {}

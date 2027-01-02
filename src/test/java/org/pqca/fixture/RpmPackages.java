@@ -21,7 +21,6 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
-/** Synthetic RPM leads and immutable header regions. No payload is needed to sign the header. */
 public final class RpmPackages {
     public static final String NAME = "fixture-package-name";
     public static final int INDEX = 112;

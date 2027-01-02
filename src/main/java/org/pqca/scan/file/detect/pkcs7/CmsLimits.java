@@ -21,7 +21,6 @@ import static org.pqca.CliLogger.LOG;
 
 import jakarta.annotation.Nonnull;
 
-/** One CMS block or PE image shares these counters, including unreadable entries. */
 final class CmsLimits {
     private static final int MAX_ENTRIES = 256;
 

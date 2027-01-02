@@ -39,7 +39,6 @@ import org.bouncycastle.cms.PKCS7ProcessableObject;
 import org.bouncycastle.operator.DefaultDigestAlgorithmIdentifierFinder;
 import org.pqca.fixture.CmsSignatures.Signer;
 
-/** Synthetic PE headers, one contiguous section and an optional WIN_CERTIFICATE table. */
 public final class PeImages {
     public static final int PE = 128;
     public static final int OPTIONAL = PE + 24;

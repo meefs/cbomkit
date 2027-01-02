@@ -23,7 +23,6 @@ import org.pqca.scan.file.detect.ArmoredMaterialContext;
 import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 
-/** Recognizes keys, certificates, requests and bundles in PEM armor. */
 public final class PemDetector implements Detector<ArmoredMaterialContext> {
     @Nonnull
     private static final Set<String> LABELS =

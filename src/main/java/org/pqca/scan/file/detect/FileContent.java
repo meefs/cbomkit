@@ -67,7 +67,6 @@ public final class FileContent {
         this.origin = origin;
     }
 
-    /** Check the uncompressed size before reading a file or spooling an image entry. */
     public static boolean isScannableSize(long size) {
         return size > 0 && size <= MAX_SIZE;
     }
@@ -122,7 +121,6 @@ public final class FileContent {
         return new FileContent(path, bytes.clone(), decode(bytes), null);
     }
 
-    /** Give a decoded value its own content while retaining its field location. */
     @Nonnull
     public FileContent embedded(@Nonnull byte[] decoded, @Nonnull FindingLocation location) {
         return new FileContent(
@@ -151,7 +149,6 @@ public final class FileContent {
         }
     }
 
-    /** The slash-separated path from the scan root. */
     @Nonnull
     public String path() {
         return path;
@@ -162,31 +159,26 @@ public final class FileContent {
         return bytes;
     }
 
-    /** The decoded text, or nothing for a binary file. */
     @Nonnull
     public Optional<String> text() {
         return Optional.ofNullable(text);
     }
 
-    /** The file name in lower case, for detectors that select files by name. */
     @Nonnull
     public String lowerCaseName() {
         return path.substring(path.lastIndexOf('/') + 1).toLowerCase(java.util.Locale.ROOT);
     }
 
-    /** Evidence for a whole input, including a binary object inside a text field. */
     @Nonnull
     public DetectionLocation location() {
         return location(FindingLocation.wholeFile());
     }
 
-    /** Evidence at the start of a one-based line. */
     @Nonnull
     public DetectionLocation location(int line) {
         return location(line, 0);
     }
 
-    /** Evidence at a zero-based column on a one-based line. */
     @Nonnull
     public DetectionLocation location(int line, int column) {
         return location(FindingLocation.line(line).atColumn(column));
@@ -204,13 +196,11 @@ public final class FileContent {
         };
     }
 
-    /** The lines of the text, without their terminators. */
     @Nonnull
     public List<String> lines() {
         return text == null ? List.of() : text.lines().toList();
     }
 
-    /** The one-based line that contains a character offset of the text. */
     public int lineAt(int offset) {
         // Between line starts, the insertion point is already the one-based line number.
         int index = Arrays.binarySearch(lineStarts(), Math.max(0, offset));

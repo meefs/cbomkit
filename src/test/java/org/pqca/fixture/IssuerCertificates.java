@@ -39,7 +39,6 @@ import org.bouncycastle.cert.jcajce.JcaX509ExtensionUtils;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
-/** Generate certificate chains and the matching offline CCADB records for scan and policy tests. */
 public final class IssuerCertificates {
     private IssuerCertificates() {}
 

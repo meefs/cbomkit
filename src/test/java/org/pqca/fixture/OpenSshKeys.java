@@ -35,7 +35,6 @@ import org.bouncycastle.crypto.util.OpenSSHPublicKeyUtil;
 import org.bouncycastle.crypto.util.PublicKeyFactory;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
-/** Builds OpenSSH fixtures without writing private key bytes. */
 public final class OpenSshKeys {
     private OpenSshKeys() {}
 
@@ -43,7 +42,6 @@ public final class OpenSshKeys {
         return OpenSSHPublicKeyUtil.encodePublicKey(PublicKeyFactory.createKey(key.getEncoded()));
     }
 
-    /** MINA's Ed25519 writer expects keys from the Bouncy Castle provider. */
     public static KeyPair ed25519() throws NoSuchAlgorithmException {
         return KeyPairGenerator.getInstance("Ed25519", new BouncyCastleProvider())
                 .generateKeyPair();

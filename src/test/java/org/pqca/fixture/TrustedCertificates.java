@@ -62,7 +62,6 @@ public final class TrustedCertificates {
         return pem(certificate, new DERSequence(fields));
     }
 
-    /** A block with arbitrary trailing structure in its own encoding, e.g. BER or malformed. */
     public static String pem(X509CertificateHolder certificate, ASN1Encodable aux)
             throws Exception {
         byte[] trailer = aux.toASN1Primitive().getEncoded();

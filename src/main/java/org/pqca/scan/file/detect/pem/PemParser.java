@@ -52,7 +52,6 @@ import org.pqca.scan.file.material.KeyMapper;
 import org.pqca.scan.file.material.ObservedCertificate;
 import org.pqca.scan.file.material.OpenSslTrustSettings;
 
-/** Reads a single labeled PEM block, including OpenSSL trust trailers. */
 final class PemParser {
     private PemParser() {}
 
@@ -134,7 +133,6 @@ final class PemParser {
         }
     }
 
-    /** Like a malformed extension, unreadable trust settings must not hide the certificate. */
     @Nonnull
     static TrustedCertificate trustedCertificate(@Nonnull byte[] content) throws IOException {
         try (ASN1InputStream input = new ASN1InputStream(content)) {
@@ -192,7 +190,6 @@ final class PemParser {
                 : OpenSslTrustSettings.of(trusted, rejected);
     }
 
-    /** The position of a field in {@code X509_CERT_AUX}, or -1 if it is not one of them. */
     private static int auxField(@Nonnull ASN1Encodable field) {
         return switch (field) {
             case ASN1Sequence ignored -> 0;

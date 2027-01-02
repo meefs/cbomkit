@@ -86,12 +86,10 @@ final class Glob {
         return depth == 0;
     }
 
-    /** Whether the whole path matches. A malformed pattern matches nothing. */
     static boolean matches(@Nonnull String pattern, @Nonnull String path) {
         return isValid(pattern) && matchesValidated(pattern, path);
     }
 
-    /** Match a pattern already checked by {@link #isValid} when the ignore rules were loaded. */
     static boolean matchesValidated(@Nonnull String pattern, @Nonnull String path) {
         return match(pattern, path, -1, -1, -1, -1, 0, 0);
     }
@@ -316,7 +314,6 @@ final class Glob {
         }
     }
 
-    /** The index of the brace that closes the group opened just before {@code from}. */
     private static int closingBrace(@Nonnull String pattern, int from) {
         // Ignore braces inside escapes and character classes when counting nested groups.
         int depth = 1;
@@ -336,7 +333,6 @@ final class Glob {
         throw new IllegalArgumentException("Unclosed alternative in " + pattern);
     }
 
-    /** The index of the next top-level comma before {@code end}, or -1. */
     private static int nextAlternative(@Nonnull String pattern, int from, int end) {
         // Only commas at the current depth separate alternatives.
         int depth = 1;
@@ -358,7 +354,6 @@ final class Glob {
         return -1;
     }
 
-    /** The next unescaped closing bracket at or after {@code from}, or the end. */
     private static int closingBracket(@Nonnull String pattern, int from) {
         for (int i = from; i < pattern.length(); i++) {
             if (pattern.charAt(i) == '\\') {

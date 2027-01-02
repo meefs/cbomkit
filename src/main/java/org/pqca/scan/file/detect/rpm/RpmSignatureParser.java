@@ -34,7 +34,6 @@ import org.pqca.scan.file.detect.MaterialContext;
 import org.pqca.scan.file.detect.openpgp.OpenPgpSignatureDecoder;
 import org.pqca.scan.file.material.ObservedOpenPgpSignature.SignerRole;
 
-/** Reads OpenPGP signatures on the package header from the RPM v4 and v6 signature tags. */
 final class RpmSignatureParser {
     private static final int LEAD_SIZE = 96;
     private static final int ENTRY_SIZE = 16;

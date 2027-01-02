@@ -57,7 +57,6 @@ import org.bouncycastle.asn1.x509.KeyUsage;
 import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.cert.X509CertificateHolder;
 
-/** Maps an X.509 certificate together with any trust settings supplied by its container. */
 public final class CertificateMapper {
     // The JDK's RFC 2253 formatter otherwise prints these attributes as OIDs and hex values.
     @Nonnull
@@ -78,7 +77,6 @@ public final class CertificateMapper {
         return certificate(holder, format, location, null);
     }
 
-    /** Local trust settings contribute to the certificate's component identity. */
     @Nonnull
     static Certificate certificate(
             @Nonnull X509CertificateHolder holder,
@@ -122,7 +120,6 @@ public final class CertificateMapper {
         return principal.getName(X500Principal.RFC2253, DN_KEYWORDS);
     }
 
-    /** Decode X.509 facts independently of the schema selected for output. */
     private static final class CertificateFields {
         @Nonnull
         private static final Map<Integer, CertificateExtensions.KeyUsage> USAGES =

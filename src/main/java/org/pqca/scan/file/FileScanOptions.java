@@ -29,7 +29,6 @@ import org.pqca.scan.file.detect.credentials.Confidence;
 import picocli.CommandLine.Model.OptionSpec;
 import picocli.CommandLine.TypeConversionException;
 
-/** Options shared by scanners that run the file detectors. Each scanner owns its own specs. */
 public final class FileScanOptions {
     @Nonnull
     private final OptionSpec confidence =

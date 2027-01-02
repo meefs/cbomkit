@@ -194,7 +194,6 @@ class WireGuardTest {
         return component.at("/cryptoProperties/relatedCryptoMaterialProperties");
     }
 
-    /** The 32 key bytes end both DER encodings of an X25519 key. */
     private static String raw(byte[] der) {
         return Base64.getEncoder()
                 .encodeToString(Arrays.copyOfRange(der, der.length - 32, der.length));

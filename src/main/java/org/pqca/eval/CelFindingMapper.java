@@ -28,7 +28,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** Only a policy's decision comes from CEL. Identity and evidence come from the component. */
 final class CelFindingMapper {
     private static final String EXPECTED_MAP = "Expected a CEL output map with rule and message";
     private static final Set<String> FIELDS = Set.of("rule", "severity", "result", "message");

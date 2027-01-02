@@ -22,7 +22,6 @@ import org.pqca.scan.file.detect.ArmoredMaterialContext;
 import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 
-/** Recognizes binary and armored OpenPGP key rings and document signatures. */
 public final class OpenPgpDetector implements Detector<ArmoredMaterialContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull ArmoredMaterialContext context) {

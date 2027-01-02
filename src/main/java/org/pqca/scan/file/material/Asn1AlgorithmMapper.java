@@ -43,7 +43,6 @@ import org.bouncycastle.asn1.x9.X9ECParametersHolder;
 import org.bouncycastle.asn1.x9.X9ObjectIdentifiers;
 import org.bouncycastle.operator.DefaultAlgorithmNameFinder;
 
-/** Decodes ASN.1 parameters for the shared JCA mappers and preserves the encoded algorithm OID. */
 public final class Asn1AlgorithmMapper {
     @Nonnull
     private static final DefaultAlgorithmNameFinder NAMES = new DefaultAlgorithmNameFinder();
@@ -55,7 +54,6 @@ public final class Asn1AlgorithmMapper {
 
     private Asn1AlgorithmMapper() {}
 
-    /** The algorithm of a key, including its curve when the parameters identify one. */
     @Nonnull
     public static Optional<IAlgorithm> keyAlgorithm(
             @Nonnull AlgorithmIdentifier id, @Nonnull DetectionLocation location) {
@@ -78,7 +76,6 @@ public final class Asn1AlgorithmMapper {
         return algorithm.map(key -> withOid(key, id, location));
     }
 
-    /** A digest explicitly identified by its ASN.1 field, even for an unregistered OID. */
     @Nonnull
     public static Algorithm digestAlgorithm(
             @Nonnull AlgorithmIdentifier id, @Nonnull DetectionLocation location) {
@@ -91,7 +88,6 @@ public final class Asn1AlgorithmMapper {
         return withOid(digest, id, location);
     }
 
-    /** A CMS SignerInfo declares its signature scheme and content digest independently. */
     @Nonnull
     static Algorithm cmsSignatureAlgorithm(
             @Nonnull AlgorithmIdentifier scheme,
@@ -118,7 +114,6 @@ public final class Asn1AlgorithmMapper {
                                 location));
     }
 
-    /** A signature scheme the shared mappers do not know keeps its registered name. */
     @Nonnull
     public static Optional<Algorithm> signatureAlgorithm(
             @Nonnull AlgorithmIdentifier id, @Nonnull DetectionLocation location) {

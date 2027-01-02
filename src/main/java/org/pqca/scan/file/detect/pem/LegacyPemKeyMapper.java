@@ -28,7 +28,6 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import org.pqca.scan.file.material.KeyMapper;
 
-/** A legacy encrypted PEM names the key type in the label and the cipher in DEK-Info. */
 final class LegacyPemKeyMapper {
     @Nonnull private static final JcaAlgorithmMapper ALGORITHMS = new JcaAlgorithmMapper();
     @Nonnull private static final OpenSslCipherMapper OPENSSL = new OpenSslCipherMapper();

@@ -111,19 +111,16 @@ import java.util.Set;
  *     Betterleaks 2.0.2 rules</a>
  */
 final class Expression {
-    /** A function the caller supplies, e.g. Betterleaks' {@code entropy}. */
     interface Function {
         @Nullable Object apply(@Nonnull List<Object> arguments);
     }
 
-    /** A program the parser does not accept. */
     static final class SyntaxException extends IllegalArgumentException {
         SyntaxException(@Nonnull String message, int offset) {
             super(message + " at offset " + offset);
         }
     }
 
-    /** An evaluation that fails, e.g. on an index out of range. */
     static final class EvaluationException extends RuntimeException {
         EvaluationException(@Nonnull String message) {
             super(message);
@@ -136,7 +133,6 @@ final class Expression {
         this.root = root;
     }
 
-    /** The builtins this class implements, as Expr names them. */
     @Nonnull
     static final Set<String> BUILTINS =
             Set.of(
@@ -152,7 +148,6 @@ final class Expression {
                     "fromBase64",
                     "map");
 
-    /** Parses a program that calls only builtins. */
     @Nonnull
     static Expression parse(@Nonnull String source) {
         return parse(source, Set.of(), Set.of());
@@ -175,14 +170,12 @@ final class Expression {
         return new Expression(root);
     }
 
-    /** Evaluates the program to a boolean, as Expr's {@code AsBool} option requires. */
     boolean test(@Nonnull Map<String, Object> values, @Nonnull Map<String, Function> functions) {
         return truth(root.eval(new Scope(values, functions, null, null, null)));
     }
 
     // ---- Go strings -----------------------------------------------------------------------------
 
-    /** A string as Go holds it: one char per UTF-8 byte. */
     @Nonnull
     static String bytes(@Nonnull String text) {
         return isAscii(text)
@@ -219,7 +212,6 @@ final class Expression {
         return out.toString();
     }
 
-    /** The length of the valid UTF-8 sequence at {@code i}, or 0, by Go's acceptance ranges. */
     private static int runeWidth(@Nonnull String bytes, int i) {
         // ASCII bytes already represent a complete rune.
         int b0 = bytes.charAt(i);
@@ -275,7 +267,6 @@ final class Expression {
         return true;
     }
 
-    /** Go's strings.ToLower on bytes: each rune's simple lower-case mapping. */
     @Nonnull
     static String lowerCase(@Nonnull String bytes) {
         if (isAscii(bytes)) {
@@ -301,7 +292,6 @@ final class Expression {
         @Nullable Object eval(@Nonnull Scope scope);
     }
 
-    /** A value known when parsing, so a literal list or a {@code matches} pattern is built once. */
     private record Constant(@Nullable Object value) implements Node {
         @Nullable @Override
         public Object eval(@Nonnull Scope scope) {
@@ -309,7 +299,6 @@ final class Expression {
         }
     }
 
-    /** The caller's values and functions, and the {@code let} bindings around a node. */
     private record Scope(
             @Nonnull Map<String, Object> values,
             @Nonnull Map<String, Function> functions,
@@ -491,7 +480,6 @@ final class Expression {
             return source.substring(start, at).replace("_", "");
         }
 
-        /** A raw string, in which a doubled backtick stands for one. */
         @Nonnull
         private String raw() {
             int start = at++;
@@ -513,7 +501,6 @@ final class Expression {
             }
         }
 
-        /** A quoted string with Expr's escapes, which are Go's. */
         @Nonnull
         private String quoted(char quote) {
             int start = at++;
@@ -617,7 +604,6 @@ final class Expression {
 
     @Nonnull private static final List<String> COMPARISONS = List.of("<", ">", "<=", ">=");
 
-    /** A recursive-descent port of Expr's parser.go for the supported subset. */
     private static final class Parser {
         @Nonnull private final List<Token> tokens;
         @Nonnull private final Set<String> functions;
@@ -663,7 +649,6 @@ final class Expression {
             return token;
         }
 
-        /** Expressions separated by {@code ;}, whose value is the last one's. */
         @Nonnull
         Node sequence() {
             // Allow a final semicolon without requiring another expression.
@@ -762,7 +747,6 @@ final class Expression {
             return left;
         }
 
-        /** {@code a < b < c} means {@code a < b && b < c}, as in parseComparison. */
         @Nonnull
         private Node comparison(@Nonnull Node left, @Nonnull String op, int precedence) {
             // Use the right operand of each comparison as the left operand of the next.
@@ -880,7 +864,6 @@ final class Expression {
             }
         }
 
-        /** An array literal. A list of constants is built once, so callers can cache on it. */
         @Nonnull
         private Node array() {
             // Parse comma-separated expressions, allowing a trailing comma.
@@ -1025,7 +1008,6 @@ final class Expression {
             };
         }
 
-        /** A predicate: one expression, or a sequence in braces. {@code #} is the item. */
         @Nonnull
         private Node predicate() {
             // Allow # only while parsing the predicate body.
@@ -1056,7 +1038,6 @@ final class Expression {
             };
         }
 
-        /** As Expr does, a constant pattern is compiled once and must be valid to parse. */
         @Nonnull
         private Node matches(@Nonnull Node left, @Nonnull Node right) {
             if (right instanceof Constant(String pattern)) {
@@ -1192,7 +1173,6 @@ final class Expression {
         return value instanceof Long l ? (Object) (-l) : (Object) (-toDouble(value));
     }
 
-    /** Expr's runtime.Fetch. A string index yields a byte. */
     @Nullable private static Object member(@Nullable Object target, @Nullable Object key) {
         if (target instanceof Map<?, ?> map) {
             return map.get(key);
@@ -1220,7 +1200,6 @@ final class Expression {
         return (int) i;
     }
 
-    /** Expr's runtime.Slice: negative bounds count from the end, and both are clamped to range. */
     @Nonnull
     private static Node slice(@Nonnull Node target, @Nullable Node from, @Nullable Node to) {
         return scope -> {
@@ -1247,7 +1226,6 @@ final class Expression {
         };
     }
 
-    /** Expr's string length is utf8.RuneCountInString, even for a slice ending mid-rune. */
     static long length(@Nullable Object value) {
         if (value instanceof String s) {
             // Count runes, consuming one byte for each invalid encoding.
@@ -1317,7 +1295,6 @@ final class Expression {
         return args.get(index);
     }
 
-    /** Go's base64.StdEncoding.DecodeString: padding is required, and line breaks are ignored. */
     @Nonnull
     private static String fromBase64(@Nonnull String encoded) {
         // Ignore line breaks but require complete groups of four base64 characters.
@@ -1334,7 +1311,6 @@ final class Expression {
         }
     }
 
-    /** Go's strings.Split. An empty separator splits after each UTF-8 sequence. */
     @Nonnull
     private static List<Object> split(@Nonnull String s, @Nonnull String separator) {
         List<Object> parts = new ArrayList<>();
@@ -1359,7 +1335,6 @@ final class Expression {
         return parts;
     }
 
-    /** Go's strings.Replace. A negative count replaces every occurrence. */
     @Nonnull
     private static String replace(
             @Nonnull String s, @Nonnull String old, @Nonnull String replacement, long count) {

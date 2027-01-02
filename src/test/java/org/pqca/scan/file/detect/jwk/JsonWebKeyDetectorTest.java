@@ -59,7 +59,6 @@ class JsonWebKeyDetectorTest {
         return DetectorTestSupport.detect(new JsonWebKeyDetector(), FileContent.ofText(path, text));
     }
 
-    /** The full chain, including credentials and the post-processors. */
     private static Findings scan(String path, String text) {
         return DetectorTestSupport.scan(FileContent.ofText(path, text));
     }

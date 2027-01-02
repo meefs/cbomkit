@@ -49,7 +49,6 @@ public final class FileContext implements Detector.Findings {
 
     record TrustAnchor(@Nonnull String path, @Nonnull FindingLocation location) {}
 
-    /** A key the scan publishes after its certificate, so the link reaches the merged component. */
     record CertifiedKey(@Nonnull Key key, @Nonnull ObservedCertificate certificate) {}
 
     private record PendingCredential(
@@ -87,7 +86,6 @@ public final class FileContext implements Detector.Findings {
     @Nonnull private final BitSet materialBytes = new BitSet();
     @Nonnull private final BitSet partialMaterialLines = new BitSet();
 
-    /** Collect findings for this input without scanning further embedded values. */
     public FileContext(@Nonnull FileContent file) {
         this(file, DetectorChain.EMPTY);
     }
@@ -102,7 +100,6 @@ public final class FileContext implements Detector.Findings {
         return file;
     }
 
-    /** Locate blocks on first use so PEM, OpenPGP and OpenSSH share the same source ranges. */
     @Override
     @Nonnull
     public List<Block> armoredBlocks() {
@@ -255,7 +252,6 @@ public final class FileContext implements Detector.Findings {
         return wholeFileCovered;
     }
 
-    /** Whether the line must be excluded from configuration settings. */
     public boolean covered(int line) {
         return wholeFileCovered
                 || materialLines.get(line)
@@ -298,7 +294,6 @@ public final class FileContext implements Detector.Findings {
         return trustAnchors;
     }
 
-    /** Evaluate overlaps once all detectors have contributed, regardless of their visit order. */
     @Nonnull
     public List<INode> evaluate() {
         var nodes = new ArrayList<INode>(keys);

@@ -23,7 +23,6 @@ import org.pqca.scan.file.detect.ConfigurationContext;
 import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 
-/** Reports the TLS and digest settings of an OpenSSL configuration file. */
 public final class OpenSslConfigDetector implements Detector<ConfigurationContext> {
     @Nonnull private static final Set<String> NAMES = Set.of("openssl.cnf", "openssl.cnf.dist");
 

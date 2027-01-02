@@ -22,7 +22,6 @@ import jakarta.annotation.Nullable;
 import java.util.BitSet;
 import java.util.List;
 
-/** A whole input or one or more spans. The first span supplies the evidence position. */
 public sealed interface FindingLocation {
     @Nonnull
     static FindingLocation wholeFile() {
@@ -51,7 +50,6 @@ public sealed interface FindingLocation {
 
     boolean contains(int line);
 
-    /** Whether this location includes any marked line. Bit indices are one-based line numbers. */
     boolean overlaps(@Nonnull BitSet lines);
 
     enum WholeFile implements FindingLocation {
@@ -68,7 +66,6 @@ public sealed interface FindingLocation {
         }
     }
 
-    /** Zero-based byte offsets in the original input, with an exclusive end. */
     record ByteRange(int start, int end) {
         public ByteRange {
             if (start < 0 || end < start) {
@@ -116,14 +113,12 @@ public sealed interface FindingLocation {
             return new LineRanges(ranges, column, new ByteRange(start, end));
         }
 
-        /** Sharing a line alone cannot establish that one value contains another. */
         boolean containsPrimaryBytes(@Nonnull LineRanges other) {
             return primaryBytes != null
                     && other.primaryBytes != null
                     && primaryBytes.contains(other.primaryBytes);
         }
 
-        /** Whether the primary value has known bytes, all of them marked. */
         boolean primaryBytesWithin(@Nonnull BitSet bytes) {
             return primaryBytes != null
                     && primaryBytes.start < primaryBytes.end

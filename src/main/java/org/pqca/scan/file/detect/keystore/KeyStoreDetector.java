@@ -33,7 +33,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.KeyStoreContext;
 
-/** Recognizes JKS, JCEKS and PKCS#12 stores using the installed providers' header probes. */
 public final class KeyStoreDetector implements Detector<KeyStoreContext> {
     @Nonnull private static final Set<String> FORMATS = Set.of("JKS", "JCEKS", "PKCS12");
     @Nonnull private static final List<Provider.Service> STORE_SERVICES = keyStoreServices();

@@ -20,7 +20,6 @@ package org.pqca.scan.file.detect;
 import jakarta.annotation.Nonnull;
 import org.pqca.scan.file.material.ObservedCertificate;
 
-/** Reports each certificate discovery at its location in the input. */
 @FunctionalInterface
 public interface CertificateContext {
     void addCertificate(

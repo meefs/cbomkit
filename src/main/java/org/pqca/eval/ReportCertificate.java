@@ -28,7 +28,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Issuer facts and outgoing links read once from a saved certificate component. */
 record ReportCertificate(
         @Nonnull Map<String, Object> fields,
         @Nonnull List<String> issuerRefs,

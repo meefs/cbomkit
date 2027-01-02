@@ -45,13 +45,11 @@ import org.bouncycastle.bcpg.sig.IssuerKeyID;
 import org.bouncycastle.openpgp.PGPException;
 import org.bouncycastle.openpgp.PGPUtil;
 
-/** A document signature and its strongest unambiguous issuer identifier, if present. */
 public record ObservedOpenPgpSignature(
         @Nonnull SignatureMaterial signature, @Nullable String signerIdentifier) {
     private static final HexFormat HEX = HexFormat.of().withUpperCase();
     @Nonnull private static final JcaMessageDigestMapper DIGESTS = new JcaMessageDigestMapper();
 
-    /** Identify what the packet signs in the evidence for this occurrence. */
     public enum SignerRole {
         DOCUMENT("OpenPGP signature", "OpenPGP content digest"),
         RPM_HEADER("RPM header signature", "RPM header digest");

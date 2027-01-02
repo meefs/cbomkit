@@ -20,7 +20,6 @@ package org.pqca.scan.file.detect;
 import com.ibm.mapper.model.Configuration.Setting;
 import jakarta.annotation.Nonnull;
 
-/** Reports each setting with its directive first and any lines supplying its scope afterwards. */
 @FunctionalInterface
 public interface ConfigurationContext {
     void addSetting(

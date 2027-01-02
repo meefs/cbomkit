@@ -33,14 +33,11 @@ import org.pqca.scan.file.detect.jwk.JsonWebKeyDecoder.ChainCertificate;
 import org.pqca.scan.file.detect.jwk.JsonWebKeyDecoder.JsonWebKey;
 import org.pqca.scan.file.material.ObservedCertificate;
 
-/** Reads each JSON Web Key in a text and reports it with its {@code x5c} certificates. */
 final class JsonWebKeyParser {
-    /** The additionalContext of a certificate from {@code x5c}, which implies no trust. */
     @Nonnull static final String CHAIN = "JWK x5c";
 
     private JsonWebKeyParser() {}
 
-    /** A mapped {@code x5c} entry and the base64 string it occupies. */
     private record ChainEntry(
             @Nonnull ObservedCertificate certificate,
             @Nonnull FindingLocation location,
@@ -97,7 +94,6 @@ final class JsonWebKeyParser {
         }
     }
 
-    /** Every readable {@code x5c} entry is a certificate, whether or not the key is valid. */
     @Nonnull
     private static List<ChainEntry> readChain(
             @Nonnull JsonObject object, @Nonnull FileContent file) {

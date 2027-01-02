@@ -38,7 +38,6 @@ import org.pqca.scan.ScannerPlugin;
 import org.pqca.scan.file.directory.DirectoryScanner;
 import org.pqca.scan.file.image.ImageScanner;
 
-/** Inspect the scanner's version-specific JSON without starting the CLI. */
 final class ScanReports {
     static final ObjectMapper JSON = new ObjectMapper();
     static final String MATERIAL = "/cryptoProperties/relatedCryptoMaterialProperties";
@@ -157,7 +156,6 @@ final class ScanReports {
                         .toList());
     }
 
-    /** For fixtures with one related asset per role. */
     static Map<String, String> links(JsonNode signature) {
         return signature
                 .at(MATERIAL + "/relatedCryptographicAssets")
@@ -208,7 +206,6 @@ final class ScanReports {
         return refs;
     }
 
-    /** Compare directory and image components and relationships without random IDs or ordering. */
     static List<String> graph(JsonNode report) throws Exception {
         // Replace generated references with names based on the asset and its source paths.
         Map<String, String> refs = new HashMap<>();

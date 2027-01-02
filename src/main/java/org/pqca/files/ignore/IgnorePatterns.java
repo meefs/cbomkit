@@ -104,7 +104,6 @@ public final class IgnorePatterns {
                         + ". Use a backslash to escape [ ] { } * ? or another backslash.");
     }
 
-    /** These patterns followed by the others, each once. */
     @Nonnull
     public IgnorePatterns and(@Nonnull IgnorePatterns others) {
         Set<Pattern> combined = new LinkedHashSet<>(patterns);
@@ -116,7 +115,6 @@ public final class IgnorePatterns {
         return patterns.isEmpty();
     }
 
-    /** Whether a file at this path from the scan root is ignored. */
     public boolean ignoresFile(@Nonnull String path) {
         // Keep both forms so unanchored patterns can match just the filename.
         String file = withoutRootPrefix(path);

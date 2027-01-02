@@ -25,7 +25,6 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 
-/** Run one compiled policy across the inventory in component order. */
 public final class CompiledPolicy {
     @Nonnull private final String name;
     @Nullable private final String version;

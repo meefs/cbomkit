@@ -36,7 +36,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Compile a native CEL policy into one reusable program before reading the inventory. */
 public final class PolicyCompiler {
     private static final int COMPILE_ITERATIONS = 10_000;
 

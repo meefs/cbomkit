@@ -27,7 +27,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-/** Locates armored blocks in source text. Each detector decodes the blocks it recognizes. */
 public final class ArmoredBlockLocator {
     @Nonnull private static final JsonFactory JSON = new JsonFactory();
     private static final String BEGIN = "-----BEGIN ";
@@ -40,10 +39,8 @@ public final class ArmoredBlockLocator {
 
     private record Header(@Nonnull String label, @Nonnull String footer, int line, int column) {}
 
-    /** The complete armor and the original source coordinates of its header and footer. */
     public record Block(
             @Nonnull String label, @Nonnull String text, @Nonnull FindingLocation location) {
-        /** The text can contain a private key. Keep it out of diagnostics. */
         @Override
         @Nonnull
         public String toString() {
@@ -51,7 +48,6 @@ public final class ArmoredBlockLocator {
         }
     }
 
-    /** The armored blocks of a text file, in file order. */
     @Nonnull
     public static List<Block> inText(@Nonnull FileContent file) {
         // Avoid splitting the input into lines when no armor header is present.
@@ -139,7 +135,6 @@ public final class ArmoredBlockLocator {
         return blocks;
     }
 
-    /** Returns the exclusive end of the matching footer, or -1 for an incomplete block. */
     private static int findEscapedFooter(@Nonnull String text, @Nonnull Matcher header) {
         // The header must be followed by an escaped LF or CRLF.
         int start = header.end();
@@ -156,7 +151,6 @@ public final class ArmoredBlockLocator {
         return text.startsWith(expected, marker) ? marker + expected.length() : -1;
     }
 
-    /** JSON writers can escape base64 characters as well as line breaks. */
     @Nullable private static String unescape(@Nonnull String literal) {
         try (var parser = JSON.createParser('"' + literal + '"')) {
             String block = parser.nextTextValue();

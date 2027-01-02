@@ -65,7 +65,6 @@ public record OpenSslTrustSettings(
         return new OpenSslTrustSettings(true, trusted, rejected);
     }
 
-    /** The distinct purposes of a list, in OID order. */
     @Nonnull
     static ASN1ObjectIdentifier[] sorted(@Nonnull List<ASN1ObjectIdentifier> purposes) {
         return purposes.stream().distinct().sorted(OID_ORDER).toArray(ASN1ObjectIdentifier[]::new);

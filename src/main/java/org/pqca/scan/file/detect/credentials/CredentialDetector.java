@@ -31,7 +31,6 @@ import org.pqca.scan.file.detect.credentials.Betterleaks.Finding;
 public final class CredentialDetector implements Detector<CredentialContext> {
     @Nonnull private final Confidence minimum;
 
-    /** Reports the findings Betterleaks rates at least {@code minimum}. */
     public CredentialDetector(@Nonnull Confidence minimum) {
         this.minimum = minimum;
     }

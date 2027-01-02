@@ -45,7 +45,6 @@ import org.pqca.scan.file.detect.FindingLocation;
 import org.pqca.scan.file.detect.KeyContext;
 import org.pqca.scan.file.material.KeyMapper;
 
-/** Reads SSH public keys, OpenSSH certificates and the clear headers of private keys. */
 final class OpenSshParser {
     private static final String PRIVATE_KEY = "OPENSSH PRIVATE KEY";
     private static final String PRIVATE_HEADER = "-----BEGIN " + PRIVATE_KEY + "-----";
@@ -65,7 +64,6 @@ final class OpenSshParser {
     record OpenSshPrivateKey(
             @Nullable SubjectPublicKeyInfo publicKey, @Nullable OpenSshCipher protection) {}
 
-    /** The OpenSSH cipher and KDF names, plus the unsigned bcrypt round count when available. */
     record OpenSshCipher(@Nonnull String cipher, @Nonnull String kdf, @Nullable Long rounds) {}
 
     private static boolean hasPrivateKeyHeader(@Nonnull String text) {
@@ -122,7 +120,6 @@ final class OpenSshParser {
         }
     }
 
-    /** A new header before the footer leaves the unfinished block's lines available. */
     private static int ssh2Footer(@Nonnull List<String> lines, int start) {
         for (int index = start + 1; index < lines.size(); index++) {
             String line = lines.get(index);
@@ -263,7 +260,6 @@ final class OpenSshParser {
         }
     }
 
-    /** OpenSSH bcrypt options are a length-prefixed salt followed by a uint32 round count. */
     @Nullable private static Long bcryptRounds(@Nonnull byte[] options) {
         // Allow space for both the salt length and the final round count.
         if (options.length < 2 * Integer.BYTES) {

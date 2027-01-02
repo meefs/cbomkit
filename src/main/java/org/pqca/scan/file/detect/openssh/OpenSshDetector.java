@@ -22,7 +22,6 @@ import org.pqca.scan.file.detect.ArmoredKeyContext;
 import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 
-/** Recognizes authorized_keys entries, RFC 4716 public keys and OpenSSH private keys. */
 public final class OpenSshDetector implements Detector<ArmoredKeyContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull ArmoredKeyContext context) {

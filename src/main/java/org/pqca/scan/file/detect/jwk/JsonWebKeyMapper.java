@@ -33,7 +33,6 @@ import org.pqca.scan.file.detect.jwk.JsonWebKeyDecoder.JsonWebKey;
 import org.pqca.scan.file.material.Asn1AlgorithmMapper;
 import org.pqca.scan.file.material.KeyMapper;
 
-/** Maps a validated JSON Web Key to a public, private or secret key node. */
 final class JsonWebKeyMapper {
     @Nonnull private static final String FORMAT = "JWK";
 

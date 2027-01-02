@@ -47,7 +47,6 @@ import org.bouncycastle.jcajce.interfaces.MLDSAPublicKey;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
-/** Builds JSON Web Keys and certificates from generated key pairs. */
 public final class JsonWebKeys {
     private static final Map<ASN1ObjectIdentifier, String> CURVES =
             Map.of(
@@ -83,7 +82,6 @@ public final class JsonWebKeys {
         return generator.generateKeyPair();
     }
 
-    /** The public members, plus the private ones when {@code withPrivate} is set. */
     public static Map<String, Object> jwk(KeyPair pair, boolean withPrivate) throws Exception {
         var jwk = new LinkedHashMap<String, Object>();
         var info = SubjectPublicKeyInfo.getInstance(pair.getPublic().getEncoded());
@@ -152,7 +150,6 @@ public final class JsonWebKeys {
         return jwk;
     }
 
-    /** A certificate for {@code subject}, signed by {@code issuer} under the issuer's name. */
     public static X509CertificateHolder certificate(
             KeyPair subject, String subjectName, KeyPair issuer, String issuerName)
             throws Exception {
@@ -172,7 +169,6 @@ public final class JsonWebKeys {
                 .build(new JcaContentSignerBuilder(algorithm).build(issuer.getPrivate()));
     }
 
-    /** The standard base64 DER that {@code x5c} holds. */
     public static String x5c(X509CertificateHolder certificate) throws Exception {
         return Base64.getEncoder().encodeToString(certificate.getEncoded());
     }

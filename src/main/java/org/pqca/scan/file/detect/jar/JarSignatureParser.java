@@ -31,7 +31,6 @@ import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.FindingLocation;
 import org.pqca.scan.file.detect.MaterialContext;
 
-/** Reads whole-manifest digest declarations in the main section of a JAR signature file. */
 final class JarSignatureParser {
     private static final int MAX_MAIN_LINES = 256;
     @Nonnull private static final JcaMessageDigestMapper DIGESTS = new JcaMessageDigestMapper();

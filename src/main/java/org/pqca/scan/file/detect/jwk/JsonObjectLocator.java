@@ -38,14 +38,11 @@ import java.util.Map;
 final class JsonObjectLocator {
     @Nonnull private static final JsonFactory JSON = new JsonFactory();
 
-    /** Numbers, booleans and null, which no key member uses. */
     @Nonnull private static final Object SCALAR = new Object();
 
     private JsonObjectLocator() {}
 
-    /** A string value and the character offsets of its quotes, with an exclusive end. */
     record JsonString(@Nonnull String value, int start, int end) {
-        /** Member values can be private. */
         @Override
         @Nonnull
         public String toString() {
@@ -59,7 +56,6 @@ final class JsonObjectLocator {
      * placeholder for a scalar.
      */
     record JsonObject(@Nonnull Map<String, Object> members, int start, int end) {
-        /** Member values can be private. */
         @Override
         @Nonnull
         public String toString() {
@@ -67,7 +63,6 @@ final class JsonObjectLocator {
         }
     }
 
-    /** The candidates in file order. */
     @Nonnull
     static List<JsonObject> objects(@Nonnull String text) {
         // A key needs a kty member, so later braces cannot start one.
@@ -150,7 +145,6 @@ final class JsonObjectLocator {
         return object;
     }
 
-    /** The parser counts from the brace where the attempt started. */
     private static int offset(@Nonnull JsonLocation location, int base) {
         return base + (int) location.getCharOffset();
     }

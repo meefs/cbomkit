@@ -22,7 +22,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.MaterialContext;
 
-/** Recognizes the RPM lead regardless of the package file name. */
 public final class RpmSignatureDetector implements Detector<MaterialContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull MaterialContext context) {

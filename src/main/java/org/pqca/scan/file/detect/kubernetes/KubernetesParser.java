@@ -37,7 +37,6 @@ import org.yaml.snakeyaml.error.YAMLException;
 import org.yaml.snakeyaml.nodes.ScalarNode;
 import org.yaml.snakeyaml.nodes.Tag;
 
-/** Decodes Kubernetes binary fields and retains their locations in the original YAML or JSON. */
 final class KubernetesParser {
     private KubernetesParser() {}
 
@@ -129,7 +128,6 @@ final class KubernetesParser {
         return options;
     }
 
-    /** In-memory binding retains the original strings. Equal text can occur on different lines. */
     private static final class SourceLocations extends SafeConstructor {
         @Nonnull private final Map<String, ScalarNode> locations = new IdentityHashMap<>();
 

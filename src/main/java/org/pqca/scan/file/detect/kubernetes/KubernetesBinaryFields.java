@@ -35,7 +35,6 @@ import java.util.Map;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-/** Selects base64 fields from Kubernetes resources and kubeconfigs using Fabric8 models. */
 final class KubernetesBinaryFields {
     @Nonnull
     private static final JsonMapper MODELS =
@@ -46,7 +45,6 @@ final class KubernetesBinaryFields {
 
     private KubernetesBinaryFields() {}
 
-    /** Keep the original string instances so the parser can recover each field's location. */
     @Nonnull
     static Collection<String> valuesIn(@Nullable Object document) {
         if (!(document instanceof Map<?, ?> resource)) {

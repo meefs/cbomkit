@@ -19,7 +19,6 @@ package org.pqca.scan.file.detect;
 
 import jakarta.annotation.Nonnull;
 
-/** Reports credential findings without passing the secret or surrounding text. */
 @FunctionalInterface
 public interface CredentialContext {
     /**

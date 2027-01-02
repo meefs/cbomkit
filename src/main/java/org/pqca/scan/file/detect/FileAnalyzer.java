@@ -72,7 +72,6 @@ public final class FileAnalyzer implements FileTree.Visitor {
         }
     }
 
-    /** Evaluate one in-memory input and pass its contributions to the scan. */
     @Nonnull
     public FileContext analyze(@Nonnull FileContent file) throws IOException {
         try {
@@ -94,7 +93,6 @@ public final class FileAnalyzer implements FileTree.Visitor {
         }
     }
 
-    /** Run all post-processors before publishing deferred findings. */
     @Nonnull
     public ScanMetadata finish() throws IOException {
         try {

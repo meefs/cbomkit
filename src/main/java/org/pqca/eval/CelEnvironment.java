@@ -33,7 +33,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiFunction;
 
-/** Declare each policy input alongside the value supplied for the current component. */
 final class CelEnvironment {
     private record Input(
             @Nonnull CelType type,

@@ -75,7 +75,6 @@ public final class CliLogger {
         return "[" + level + "] " + escape(MessageFormatter.basicArrayFormat(message, args));
     }
 
-    /** Use the caller's writer on this thread and restore the previous writer even on failure. */
     public <T> T withWriter(@Nonnull PrintWriter writer, @Nonnull Callable<T> command)
             throws Exception {
         // A nested command may already have a writer on this thread.

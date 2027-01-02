@@ -67,18 +67,14 @@ import org.pqca.scan.file.detect.jwk.JsonObjectLocator.JsonString;
 final class JsonWebKeyDecoder {
     @Nonnull private static final List<String> RSA_PRIVATE = List.of("p", "q", "dp", "dq", "qi");
 
-    /** Larger moduli are rare. The limit also bounds the cost of checking a private exponent. */
     private static final int MAX_RSA_BITS = 8192;
 
-    /** A short public exponent keeps the check of a private exponent cheap. */
     private static final int MAX_RSA_EXPONENT_BITS = 64;
 
-    /** FIPS 204 derives an ML-DSA key pair from a seed of this size. */
     private static final int ML_DSA_SEED_BYTES = 32;
 
     private JsonWebKeyDecoder() {}
 
-    /** Only a missing {@code use} is unspecified. Unrecognized values map to {@code OTHER}. */
     enum Purpose {
         UNSPECIFIED,
         SIGNATURE,
@@ -108,11 +104,9 @@ final class JsonWebKeyDecoder {
             @Nonnull Purpose use,
             @Nullable List<String> operations) {}
 
-    /** A readable {@code x5c} certificate, its position and the base64 string it came from. */
     record ChainCertificate(
             int index, @Nonnull X509CertificateHolder holder, @Nonnull JsonString source) {}
 
-    /** The validated key, or nothing for an unsupported {@code kty} or an invalid member. */
     @Nonnull
     static Optional<JsonWebKey> key(@Nonnull JsonObject jwk) {
         try {
@@ -157,7 +151,6 @@ final class JsonWebKeyDecoder {
         return chain;
     }
 
-    /** RFC 7517 Section 4.7: the first certificate's key must match the other members. */
     static boolean certifies(@Nonnull X509CertificateHolder leaf, @Nonnull JsonWebKey key) {
         @Nullable SubjectPublicKeyInfo stated = key.publicKey();
         if (stated == null) {
@@ -230,7 +223,6 @@ final class JsonWebKeyDecoder {
         return key(jwk, null, new RSAKeyParameters(false, n, e, true), secret);
     }
 
-    /** RFC 7518 Section 6.3.2: d alone, or d with p, q, dp, dq, qi and, for more primes, oth. */
     private static void checkRsaPrivateKey(
             @Nonnull JsonObject jwk, @Nonnull BigInteger n, @Nonnull BigInteger e) {
         BigInteger one = BigInteger.ONE;
@@ -404,7 +396,6 @@ final class JsonWebKeyDecoder {
         return SubjectPublicKeyInfoFactory.createSubjectPublicKeyInfo(key);
     }
 
-    /** An optional member that states the key's intended use. Other JSON types are ignored. */
     @Nullable private static String hint(@Nonnull JsonObject jwk, @Nonnull String name) {
         return jwk.members().get(name) instanceof JsonString value ? value.value() : null;
     }
@@ -424,7 +415,6 @@ final class JsonWebKeyDecoder {
         };
     }
 
-    /** RFC 7517 Section 4.3: a declared list must contain distinct strings. */
     @Nullable private static List<String> operations(@Nonnull JsonObject jwk) {
         // Keep an omitted key_ops distinct from a declaration with no usable operations.
         if (!jwk.members().containsKey("key_ops")) {
@@ -454,7 +444,6 @@ final class JsonWebKeyDecoder {
         throw invalid();
     }
 
-    /** RFC 7515 Section 2: base64url, which Java also accepts with padding. */
     @Nonnull
     private static byte[] octets(@Nonnull JsonObject jwk, @Nonnull String name) {
         byte[] value = Base64.getUrlDecoder().decode(string(jwk, name));
@@ -473,13 +462,11 @@ final class JsonWebKeyDecoder {
         return value;
     }
 
-    /** RFC 7518 Section 2: Base64urlUInt, an unsigned big-endian integer. */
     @Nonnull
     private static BigInteger unsigned(@Nonnull JsonObject jwk, @Nonnull String name) {
         return new BigInteger(1, octets(jwk, name));
     }
 
-    /** Without a message: the caller discards the key without logging member values. */
     @Nonnull
     private static IllegalArgumentException invalid() {
         return new IllegalArgumentException();

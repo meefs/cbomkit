@@ -20,7 +20,6 @@ package org.pqca.scan.file.detect;
 import com.ibm.mapper.model.Key;
 import jakarta.annotation.Nonnull;
 
-/** Reports keys and their locations. */
 @FunctionalInterface
 public interface KeyContext {
     void addKey(@Nonnull Key key, @Nonnull FindingLocation location);

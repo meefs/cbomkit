@@ -50,7 +50,6 @@ import org.cyclonedx.model.Service;
 import org.cyclonedx.model.component.evidence.Occurrence;
 import org.cyclonedx.model.metadata.ToolInformation;
 
-/** Configure the report, add batches of findings as they arrive, then write the CBOM. */
 public final class CbomBuilder {
     @Nonnull
     private static final CBOMOptions.Tool CBOMKIT = new CBOMOptions.Tool("CBOMkit", "PQCA", null);
@@ -65,7 +64,6 @@ public final class CbomBuilder {
         this.version = version;
     }
 
-    /** Set the lifecycle before adding findings. A null phase leaves it out of the report. */
     @Nonnull
     public CbomBuilder phase(@Nullable Phase phase) {
         if (collector != null) {
@@ -76,28 +74,24 @@ public final class CbomBuilder {
         return this;
     }
 
-    /** Map each batch immediately so all occurrences and references share one registry. */
     @Nonnull
     public CbomBuilder add(@Nonnull List<INode> nodes) {
         collector().add(nodes);
         return this;
     }
 
-    /** List each additional tool once, in the order reported. */
     @Nonnull
     public CbomBuilder tools(@Nonnull List<CBOMOptions.Tool> values) {
         tools.addAll(values);
         return this;
     }
 
-    /** Report properties can arrive after the last batch of findings. */
     @Nonnull
     public CbomBuilder properties(@Nonnull Map<String, String> values) {
         properties.putAll(values);
         return this;
     }
 
-    /** Publish the completed JSON report without exposing a partially written file. */
     public void write(@Nonnull Path destination) throws IOException {
         // Use the same resolved path for replacement and failure diagnosis.
         Path file = destination.toAbsolutePath().normalize();

@@ -47,7 +47,6 @@ import org.pqca.scan.file.material.ObservedCertificate;
 final class KeyStoreParser {
     private KeyStoreParser() {}
 
-    /** All entries belong to one store, including entries read before a provider failure. */
     private static final class Entries {
         @Nonnull private final List<PrivateKey> keys = new ArrayList<>();
         @Nonnull private final List<ObservedCertificate> certificates = new ArrayList<>();

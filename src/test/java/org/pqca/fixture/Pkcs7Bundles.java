@@ -39,11 +39,9 @@ import org.bouncycastle.cert.X509CertificateHolder;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
 
-/** Builds PKCS#7 certificate bundles, and the certificates in them, for the tests. */
 public final class Pkcs7Bundles {
     private Pkcs7Bundles() {}
 
-    /** A self-signed certificate with an EC P-256 key. */
     public static X509CertificateHolder certificate(String commonName) throws Exception {
         // Generate a fresh subject key for each certificate in the bundle.
         KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
@@ -63,13 +61,11 @@ public final class Pkcs7Bundles {
                 .build(new JcaContentSignerBuilder("SHA256withECDSA").build(pair.getPrivate()));
     }
 
-    /** A certificate-only SignedData, as openssl crl2pkcs7 writes it, in DER. */
     public static byte[] der(List<? extends ASN1Encodable> certificates) throws Exception {
         return contentInfo(new DERSet(certificates.toArray(ASN1Encodable[]::new)))
                 .getEncoded(ASN1Encoding.DER);
     }
 
-    /** The same bundle with indefinite lengths, as a streaming CMS encoder writes it. */
     public static byte[] ber(List<? extends ASN1Encodable> certificates) throws Exception {
         // Reuse the certificate set while varying the outer encoding.
         SignedData signed =
@@ -84,7 +80,6 @@ public final class Pkcs7Bundles {
                 .getEncoded(ASN1Encoding.BER);
     }
 
-    /** A PEM block with the given label around a DER bundle. */
     public static String pem(String label, byte[] der) {
         return "-----BEGIN "
                 + label

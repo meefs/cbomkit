@@ -33,7 +33,6 @@ import org.pqca.scan.file.FileScanOptions;
 import org.pqca.scan.file.ScanCoverage;
 import org.pqca.scan.file.ScanCoverage.Target;
 
-/** Shared inputs and assertions for isolated detector tests and full scans. */
 public final class DetectorTestSupport {
     public static final byte[] EC_PUBLIC_KEY = ecPublicKey();
 

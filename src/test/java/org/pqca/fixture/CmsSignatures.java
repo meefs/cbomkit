@@ -55,7 +55,6 @@ import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder;
 import org.bouncycastle.tsp.TimeStampRequestGenerator;
 import org.bouncycastle.tsp.TimeStampTokenGenerator;
 
-/** Generate CMS signatures independently of which certificates the container includes. */
 public final class CmsSignatures {
     public static final String CONTENT = "Synthetic document for CMS inventory tests";
 
@@ -212,7 +211,6 @@ public final class CmsSignatures {
         return new ContentInfo(CMSObjectIdentifiers.signedData, signed).getEncoded(encoding);
     }
 
-    /** Change just the declarations, preserving the original identifier and signature bytes. */
     public static SignerInfo withAlgorithms(
             SignerInfo original, AlgorithmIdentifier digest, AlgorithmIdentifier signature) {
         return new SignerInfo(
@@ -224,7 +222,6 @@ public final class CmsSignatures {
                 original.getUnauthenticatedAttributes());
     }
 
-    /** Preserve set order so a damaged entry can precede a readable one. */
     public static byte[] replaceSigners(SignedData original, ASN1Encodable... signers)
             throws Exception {
         var edited =

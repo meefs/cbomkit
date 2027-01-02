@@ -51,7 +51,6 @@ public record ObservedCmsSignature(
 
     public record IssuerSerial(@Nonnull X500Principal issuer, @Nonnull BigInteger serial)
             implements SignerIdentifier {
-        /** Match the CycloneDX 1.7 certificate's hexadecimal serial, without DER sign padding. */
         @Nonnull
         String serialHex() {
             String hex = serial.abs().toString(16).toUpperCase(Locale.ROOT);
@@ -61,7 +60,6 @@ public record ObservedCmsSignature(
 
     public record SubjectKeyId(@Nonnull String hex) implements SignerIdentifier {}
 
-    /** Distinguishes the signed inputs in evidence and when matching JAR signature blocks. */
     public enum SignerRole {
         DOCUMENT("CMS"),
         AUTHENTICODE("Authenticode CMS"),
@@ -121,7 +119,6 @@ public record ObservedCmsSignature(
         return new ObservedCmsSignature(signature, identifier, role);
     }
 
-    /** Attach a token and return its signer for the same scan-wide certificate lookup. */
     @Nonnull
     public ObservedCmsSignature addTimestamp(
             @Nonnull ContentInfo token,
@@ -153,7 +150,6 @@ public record ObservedCmsSignature(
         return authority;
     }
 
-    /** RFC 5652 section 5.3 ties the SignerInfo version to the choice of identifier. */
     @Nonnull
     private static SignerIdentifier signerIdentifier(@Nonnull SignerInfo info) throws IOException {
         var sid = info.getSID().toASN1Primitive();
@@ -175,7 +171,6 @@ public record ObservedCmsSignature(
         throw new IllegalArgumentException("Invalid CMS signer identifier");
     }
 
-    /** The matched subject key supplies parameters, independently of the certificate's issuer. */
     public void link(@Nonnull ObservedCertificate certificate) {
         signature.addSigner(certificate.node());
         var key = certificate.node().getSubjectPublicKey().orElseThrow();

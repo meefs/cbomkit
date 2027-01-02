@@ -24,7 +24,6 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.util.List;
 
-/** The complete result for one policy and one saved inventory. */
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @JsonPropertyOrder({"policy", "version", "passed", "findings"})
 public record EvaluationResult(

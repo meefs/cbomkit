@@ -46,13 +46,11 @@ import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.FindingLocation;
 import org.pqca.scan.file.material.ObservedOpenPgpKey;
 
-/** Reads OpenPGP keys and signatures without decrypting packets or exporting user IDs. */
 final class OpenPgpParser {
     private static final HexFormat HEX = HexFormat.of().withUpperCase();
 
     private OpenPgpParser() {}
 
-    /** A primary key or subkey. Only the public part and packet metadata leave the parser. */
     record OpenPgpKey(
             @Nonnull SubjectPublicKeyInfo info,
             @Nonnull String keyId,

@@ -34,7 +34,6 @@ import org.bouncycastle.openpgp.operator.PGPKeyPairGenerator;
 import org.bouncycastle.openpgp.operator.bc.BcPGPContentSignerBuilder;
 import org.bouncycastle.util.Arrays;
 
-/** Generated document signatures in the encodings used by OpenPGP tools. */
 public final class OpenPgpSignatures {
     public static final String CONTENT = "OpenPGP fixture document";
     private static final byte[] DATA = CONTENT.getBytes(StandardCharsets.UTF_8);

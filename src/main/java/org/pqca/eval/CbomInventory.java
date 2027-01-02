@@ -25,7 +25,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Index a validated inventory once for traversal, reference lookups and direct dependencies. */
 final class CbomInventory {
     @Nonnull private final Map<String, Object> bom;
     @Nonnull private final List<Component> components = new ArrayList<>();
@@ -33,7 +32,6 @@ final class CbomInventory {
     @Nonnull private final Map<String, List<String>> dependencies = new HashMap<>();
     @Nonnull private final Map<String, ReportCertificate> certificates = new HashMap<>();
 
-    /** A view of the component's original fields, including any occurrence evidence. */
     record Component(@Nonnull Map<String, Object> fields) {
         @Nullable String ref() {
             return (String) fields.get("bom-ref");

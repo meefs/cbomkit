@@ -59,7 +59,6 @@ final class OpenSslConfigParser {
 
     private OpenSslConfigParser() {}
 
-    /** Report directives in file order, including all lines that supply their name and value. */
     static void parse(@Nonnull List<String> lines, @Nonnull ConfigurationContext context) {
         // Carry the current section across statements until the next header.
         @Nullable List<String> scope = List.of();

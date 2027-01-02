@@ -22,7 +22,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.MaterialContext;
 
-/** Recognizes JSON Web Keys and JWK Sets in text, including their {@code x5c} certificates. */
 public final class JsonWebKeyDetector implements Detector<MaterialContext> {
     @Override
     public void detect(@Nonnull FileContent file, @Nonnull MaterialContext context) {

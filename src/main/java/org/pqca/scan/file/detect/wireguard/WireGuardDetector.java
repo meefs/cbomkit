@@ -37,7 +37,6 @@ import org.pqca.scan.file.detect.wireguard.WireGuardParser.Role;
 import org.pqca.scan.file.material.Asn1AlgorithmMapper;
 import org.pqca.scan.file.material.KeyMapper;
 
-/** Reports WireGuard interface and peer keys at their individual assignments. */
 public final class WireGuardDetector implements Detector<KeyContext> {
     private static final String FORMAT = "WireGuard";
 

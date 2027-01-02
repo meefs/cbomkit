@@ -23,7 +23,6 @@ import org.pqca.scan.file.detect.Detector;
 import org.pqca.scan.file.detect.FileContent;
 import org.pqca.scan.file.detect.MaterialContext;
 
-/** Only direct children of an unpacked JAR's META-INF directory can be signature files. */
 public final class JarSignatureDetector implements Detector<MaterialContext> {
     @Nonnull
     private static final Pattern SIGNATURE_FILE =

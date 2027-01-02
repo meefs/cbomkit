@@ -32,7 +32,6 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import org.bouncycastle.cert.X509CertificateHolder;
 
-/** Maps certificate signatures and fills in signature parameters from matched signing keys. */
 final class SignatureAlgorithmMapper {
     private SignatureAlgorithmMapper() {}
 

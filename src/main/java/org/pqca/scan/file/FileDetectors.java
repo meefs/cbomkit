@@ -50,7 +50,6 @@ import org.pqca.scan.file.detect.postprocess.TrustAnchorResolver;
 import org.pqca.scan.file.detect.rpm.RpmSignatureDetector;
 import org.pqca.scan.file.detect.wireguard.WireGuardDetector;
 
-/** Configures the detectors and post-processors for one directory or image scan. */
 public final class FileDetectors {
     private FileDetectors() {}
 
