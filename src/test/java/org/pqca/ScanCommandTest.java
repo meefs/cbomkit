@@ -430,7 +430,7 @@ class ScanCommandTest {
         var typo = run(2, "scan", "dir", temp.toString(), "-o", output, "--outpt\u202E");
         assertTrue(typo.out().isEmpty());
         assertTrue(typo.err().contains("--outpt\\u{202E}"), typo::err);
-        assertTrue(typo.err().contains("Possible solutions: --output"), typo::err);
+        assertTrue(typo.err().contains("Did you mean '--output'?"), typo::err);
         assertFalse(typo.err().contains("Usage:"), typo::err);
     }
 

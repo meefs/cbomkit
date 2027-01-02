@@ -114,32 +114,29 @@ public final class Main {
     }
 
     private static void reportUnmatched(@Nonnull UnmatchedArgumentException error) {
-        // Keep Picocli's matching options, including short and long names.
+        // Distinguish unknown names from extra arguments on leaf commands.
         var command = error.getCommandLine();
         var err = command.getErr();
         String value = error.getUnmatched().getFirst();
         if (error.isUnknownOption()) {
             err.println(CliLogger.errorMessage("Unknown option: '" + value + "'"));
-            error.printSuggestions(err);
-            return;
-        }
-
-        // Extra positional arguments on leaf commands cannot name a subcommand.
-        if (command.getSubcommands().isEmpty()) {
+        } else if (command.getSubcommands().isEmpty()) {
             err.println(CliLogger.errorMessage("Unexpected argument: '" + value + "'"));
             return;
+        } else {
+            err.println(CliLogger.errorMessage("Unknown command: '" + value + "'"));
         }
 
-        // Include the full command path in nested suggestions.
-        err.println(CliLogger.errorMessage("Unknown command: '" + value + "'"));
+        // Keep all matching options and show the full path for the closest command.
         var suggestions = error.getSuggestions();
         if (!suggestions.isEmpty()) {
-            err.println(
-                    "Did you mean: "
-                            + command.getCommandSpec().qualifiedName()
-                            + " "
-                            + suggestions.getFirst()
-                            + "?");
+            String hint =
+                    error.isUnknownOption()
+                            ? String.join("' or '", suggestions)
+                            : command.getCommandSpec().qualifiedName()
+                                    + " "
+                                    + suggestions.getFirst();
+            err.println("Did you mean '" + hint + "'?");
         }
     }
 }

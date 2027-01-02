@@ -69,7 +69,7 @@ class HelpCommandTest {
         assertEquals(
                 List.of(
                         "[ERROR] Unknown command: 'ddir'",
-                        "Did you mean: cbomkit scan dir?",
+                        "Did you mean 'cbomkit scan dir'?",
                         "Run 'cbomkit scan --help' for usage."),
                 result.err().lines().toList());
     }
@@ -81,9 +81,26 @@ class HelpCommandTest {
         assertEquals(
                 List.of(
                         "[ERROR] Unknown option: '--polciy'",
-                        "Possible solutions: --policy",
+                        "Did you mean '--policy'?",
                         "Run 'cbomkit eval --help' for usage."),
                 result.err().lines().toList());
+    }
+
+    @Test
+    void ambiguousOptionsKeepAllMatchesAndUnrelatedOptionsGetNoSuggestion() {
+        // Both options start with the same prefix.
+        var ambiguous = run(2, "scan", "dir", ".", "--s", "-o", "dir.json");
+        assertTrue(
+                ambiguous.err().contains("Did you mean '--spec-version' or '--show-skipped'?"),
+                ambiguous::err);
+
+        // With no match, only the diagnostic and help hint remain.
+        var unknown = run(2, "scan", "dir", ".", "--unrelated", "-o", "dir.json");
+        assertEquals(
+                List.of(
+                        "[ERROR] Unknown option: '--unrelated'",
+                        "Run 'cbomkit scan dir --help' for usage."),
+                unknown.err().lines().toList());
     }
 
     @Test
