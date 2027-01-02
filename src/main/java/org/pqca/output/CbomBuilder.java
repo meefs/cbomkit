@@ -17,6 +17,8 @@
  */
 package org.pqca.output;
 
+import static org.pqca.BuildInfo.CBOMKIT;
+
 import com.ibm.mapper.model.INode;
 import com.ibm.output.cyclondx.CBOMOptions;
 import com.ibm.output.cyclondx.CBOMOutputFile;
@@ -51,9 +53,6 @@ import org.cyclonedx.model.component.evidence.Occurrence;
 import org.cyclonedx.model.metadata.ToolInformation;
 
 public final class CbomBuilder {
-    @Nonnull
-    private static final CBOMOptions.Tool CBOMKIT = new CBOMOptions.Tool("CBOMkit", "PQCA", null);
-
     @Nonnull private final Version version;
     @Nonnull private final Map<String, String> properties = new LinkedHashMap<>();
     @Nonnull private final Set<CBOMOptions.Tool> tools = new LinkedHashSet<>();

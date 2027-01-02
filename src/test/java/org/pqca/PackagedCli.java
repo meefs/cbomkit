@@ -90,6 +90,9 @@ final class PackagedCli {
         assertEquals(expected.getVersionString(), report.path("specVersion").asText());
         assertTrue(report.path("serialNumber").asText().startsWith("urn:uuid:"));
         assertEquals("CBOMkit", report.at("/metadata/tools/services/0/name").asText());
+        assertEquals(
+                BuildInfo.CBOMKIT.version(),
+                report.at("/metadata/tools/services/0/version").asText());
 
         return report;
     }

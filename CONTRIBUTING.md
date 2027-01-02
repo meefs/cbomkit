@@ -40,6 +40,7 @@ git clone https://github.com/cbomkit/cbomkit.git
 cd cbomkit
 mvn package
 export PATH="$PWD/target/cbomkit-dist/cbomkit:$PATH"
+cbomkit version
 cbomkit scan --help
 ```
 

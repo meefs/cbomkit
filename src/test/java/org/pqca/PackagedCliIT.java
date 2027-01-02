@@ -28,6 +28,8 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Properties;
+import java.util.jar.JarFile;
 import java.util.regex.Pattern;
 import org.cyclonedx.Version;
 import org.eclipse.jgit.api.Git;
@@ -39,6 +41,24 @@ import org.pqca.fixture.Pkcs7Bundles;
 
 class PackagedCliIT {
     @TempDir Path temp;
+
+    @Test
+    void versionMatchesThePackagedMavenArtifact() throws Exception {
+        // Compare the launcher with Maven's own metadata, including prerelease suffixes.
+        var project = new Properties();
+        try (var jar = new JarFile(CLI.resolveSibling("cbomkit.jar").toFile());
+                var input =
+                        jar.getInputStream(
+                                jar.getJarEntry(
+                                        "META-INF/maven/org.cbomkit/cbomkit-cli/pom.properties"))) {
+            project.load(input);
+        }
+
+        // The packaged JAR and the classes used by in-process scans must agree.
+        String version = project.getProperty("version");
+        assertEquals("cbomkit " + version, run(temp, Map.of(), "--version").strip());
+        assertEquals(version, BuildInfo.CBOMKIT.version());
+    }
 
     @ParameterizedTest
     @CsvSource({"NetLock_Arany_=Class_Gold=_Főtanúsítvány.crt, notes.txt", "server.crt, é.txt"})

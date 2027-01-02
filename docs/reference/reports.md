@@ -31,7 +31,7 @@ Version 1.7 adds typed links in `relatedCryptographicAssets` and registry identi
 
 All scans accept `--phase` to override the default, for example `--phase operations`. This changes only the report metadata. Each scanner's `--help` lists the accepted values and its default.
 
-Every report lists CBOMkit as the first tool. Source scans also list the Sonar Cryptography Plugin.
+Every report lists CBOMkit first in `metadata.tools.services`. Its `version` matches the CLI version printed by `cbomkit --version`. Source scans also list the Sonar Cryptography Plugin and its version.
 
 ## Git metadata
 

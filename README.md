@@ -69,7 +69,7 @@ Expect one violation at `src/Hash.java:7` and exit code `3`.
 
 | Code | Meaning |
 | --- | --- |
-| `0` | Scan succeeded, evaluation found no violations, or the CLI displayed help. |
+| `0` | Scan succeeded, evaluation found no violations, or the CLI displayed help or version information. |
 | `1` | Scan, evaluation or I/O failed, including an invalid CBOM or policy. |
 | `2` | Invalid arguments or ignore patterns. |
 | `3` | Evaluation completed with at least one policy violation. |

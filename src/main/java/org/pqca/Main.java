@@ -21,9 +21,9 @@ import jakarta.annotation.Nonnull;
 import java.util.ServiceConfigurationError;
 import org.pqca.command.EvalCommand;
 import org.pqca.command.ScanCommand;
+import org.pqca.command.VersionCommand;
 import picocli.CommandLine;
 import picocli.CommandLine.Model.CommandSpec;
-import picocli.CommandLine.Model.OptionSpec;
 import picocli.CommandLine.ScopeType;
 import picocli.CommandLine.UnmatchedArgumentException;
 
@@ -47,21 +47,21 @@ public final class Main {
 
     @Nonnull
     static CommandLine commandLine() {
-        // Share the help option with every subcommand.
-        var spec = CommandSpec.create().name("cbomkit");
+        // Share Picocli's standard help and version options with every subcommand.
+        var spec =
+                CommandSpec.create()
+                        .name("cbomkit")
+                        .version("cbomkit " + BuildInfo.CBOMKIT.version())
+                        .scopeType(ScopeType.INHERIT)
+                        .mixinStandardHelpOptions(true);
         spec.usageMessage()
                 .description("Create or evaluate a CycloneDX JSON cryptography bill of materials.");
-        spec.addOption(
-                OptionSpec.builder("-h", "--help")
-                        .usageHelp(true)
-                        .scopeType(ScopeType.INHERIT)
-                        .description("Show help for this command.")
-                        .build());
 
         // Route both usage and execution errors through the failing command's writer.
         return new CommandLine(spec)
                 .addSubcommand(ScanCommand.create())
                 .addSubcommand(EvalCommand.create())
+                .addSubcommand(VersionCommand.create())
                 .setParameterExceptionHandler((error, args) -> {
                     // The diagnostic can contain user input, including invalid option values.
                     var command = error.getCommandLine();

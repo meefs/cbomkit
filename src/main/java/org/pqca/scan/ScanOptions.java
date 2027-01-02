@@ -29,6 +29,8 @@ import picocli.CommandLine.Model.OptionSpec;
 import picocli.CommandLine.TypeConversionException;
 
 public final class ScanOptions {
+    @Nonnull public static final List<String> SPEC_VERSIONS = List.of("1.6", "1.7");
+
     @Nonnull private final List<OptionSpec> additional = new ArrayList<>();
 
     @Nonnull
@@ -46,7 +48,10 @@ public final class ScanOptions {
                     .converters(ScanOptions::parseVersion)
                     .defaultValue(Version.VERSION_17.getVersionString())
                     .paramLabel("VERSION")
-                    .description("CycloneDX version: 1.6 or 1.7 (default: ${DEFAULT-VALUE}).");
+                    .description(
+                            "CycloneDX version: "
+                                    + String.join(" or ", SPEC_VERSIONS)
+                                    + " (default: ${DEFAULT-VALUE}).");
 
     @Nonnull
     private final OptionSpec.Builder ignore =
@@ -116,11 +121,11 @@ public final class ScanOptions {
 
     @Nonnull
     private static Version parseVersion(@Nonnull String value) {
-        return switch (value) {
-            case "1.6" -> Version.VERSION_16;
-            case "1.7" -> Version.VERSION_17;
-            default -> throw new TypeConversionException("Expected CycloneDX version 1.6 or 1.7");
-        };
+        if (!SPEC_VERSIONS.contains(value)) {
+            throw new TypeConversionException(
+                    "Expected CycloneDX version " + String.join(" or ", SPEC_VERSIONS));
+        }
+        return Version.fromVersionString(value);
     }
 
     @Nonnull

@@ -17,9 +17,9 @@
  */
 package org.pqca.scan.code;
 
+import static org.pqca.BuildInfo.SONAR;
+
 import com.ibm.mapper.model.INode;
-import com.ibm.output.Constants;
-import com.ibm.output.cyclondx.CBOMOptions;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.io.IOException;
@@ -51,11 +51,6 @@ import picocli.CommandLine.TypeConversionException;
 public final class CodeScanner implements ScannerPlugin {
     @Nonnull
     private static final Map<Language, LanguageAdapter> ADAPTERS = LanguageAdapter.bundled();
-
-    @Nonnull
-    private static final CBOMOptions.Tool SONAR =
-            new CBOMOptions.Tool(
-                    Constants.SCANNER_NAME, Constants.SCANNER_VENDOR, Constants.SCANNER_VERSION);
 
     @Nonnull
     private final OptionSpec languages =
@@ -105,7 +100,7 @@ public final class CodeScanner implements ScannerPlugin {
     }
 
     @Nonnull
-    private static List<String> languageNames() {
+    public static List<String> languageNames() {
         return ADAPTERS.keySet().stream().map(CodeScanner::optionName).toList();
     }
 
