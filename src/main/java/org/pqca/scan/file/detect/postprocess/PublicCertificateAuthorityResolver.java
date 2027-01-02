@@ -31,15 +31,15 @@ import java.util.List;
 import java.util.Map;
 import javax.security.auth.x500.X500Principal;
 import org.bouncycastle.cert.X509CertificateHolder;
-import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
+import org.pqca.scan.file.detect.ScanPostProcessor.PublicIssuerContext;
 import org.pqca.scan.file.detect.postprocess.CertificateAuthorityIndex.Entry;
 import org.pqca.scan.file.material.ObservedCertificate;
 
 public record PublicCertificateAuthorityResolver(@Nullable Path ccadb)
-        implements ScanPostProcessor {
+        implements ScanPostProcessor<PublicIssuerContext> {
     @Override
-    public void process(@Nonnull ScanContext context) throws IOException {
+    public void process(@Nonnull PublicIssuerContext context) throws IOException {
         // Skip the bundled index for empty scans. Always validate an explicit file.
         var certificates = context.certificates();
         if (certificates.isEmpty() && ccadb == null) {

@@ -23,12 +23,12 @@ import jakarta.annotation.Nullable;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Set;
-import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
+import org.pqca.scan.file.detect.ScanPostProcessor.CertificateTrustContext;
 import org.pqca.scan.file.material.ObservedCertificate;
 
 /** Trust sources in one scanned filesystem. Only files that survive the scan filters contribute. */
-public final class TrustAnchorResolver implements ScanPostProcessor {
+public final class TrustAnchorResolver implements ScanPostProcessor<CertificateTrustContext> {
     // Match generated bundles by name. Their siblings can be server certificates or extended
     // OpenSSL bundles (ca-bundle.trust.crt) containing both trusted and rejected certificates.
     @Nonnull
@@ -71,7 +71,7 @@ public final class TrustAnchorResolver implements ScanPostProcessor {
     }
 
     @Override
-    public void process(@Nonnull ScanContext context) {
+    public void process(@Nonnull CertificateTrustContext context) {
         // One trusted occurrence is sufficient for the merged component.
         for (var certificate : context.certificates()) {
             var copies = context.occurrencesOf(certificate);
@@ -81,7 +81,8 @@ public final class TrustAnchorResolver implements ScanPostProcessor {
         }
     }
 
-    private boolean isTrusted(@Nonnull ObservedCertificate copy, @Nonnull ScanContext context) {
+    private boolean isTrusted(
+            @Nonnull ObservedCertificate copy, @Nonnull CertificateTrustContext context) {
         // A trusted certificate entry explicitly declares trust at any store location.
         if (copy.trustedEntry()) {
             return true;

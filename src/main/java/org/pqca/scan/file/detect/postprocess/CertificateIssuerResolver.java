@@ -26,14 +26,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import javax.security.auth.x500.X500Principal;
-import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
+import org.pqca.scan.file.detect.ScanPostProcessor.CertificateIssuerContext;
 import org.pqca.scan.file.material.ObservedCertificate;
 
 /** Verifies issuer relationships between certificates observed in the scanned filesystem. */
-public final class CertificateIssuerResolver implements ScanPostProcessor {
+public final class CertificateIssuerResolver
+        implements ScanPostProcessor<CertificateIssuerContext> {
     @Override
-    public void process(@Nonnull ScanContext context) throws IOException {
+    public void process(@Nonnull CertificateIssuerContext context) throws IOException {
         // Index all subjects before linking children, independently of traversal order.
         var certificates = context.certificates();
         Map<X500Principal, List<ObservedCertificate>> subjects = new HashMap<>();
@@ -57,7 +58,7 @@ public final class CertificateIssuerResolver implements ScanPostProcessor {
     }
 
     private static void linkIssuer(
-            @Nonnull ScanContext context,
+            @Nonnull CertificateIssuerContext context,
             @Nonnull ObservedCertificate child,
             @Nonnull ObservedCertificate candidate) {
         // Discard candidates whose key identifiers contradict the child's authority identifier.

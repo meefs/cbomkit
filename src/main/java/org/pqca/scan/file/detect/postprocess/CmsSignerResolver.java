@@ -24,17 +24,17 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import javax.security.auth.x500.X500Principal;
-import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
+import org.pqca.scan.file.detect.ScanPostProcessor.CmsSignerContext;
 import org.pqca.scan.file.material.ObservedCertificate;
 import org.pqca.scan.file.material.ObservedCmsSignature.IssuerSerial;
 import org.pqca.scan.file.material.ObservedCmsSignature.SignerIdentifier;
 import org.pqca.scan.file.material.ObservedCmsSignature.SubjectKeyId;
 
 /** Match CMS identifiers to scanned certificates without verifying signatures. */
-public final class CmsSignerResolver implements ScanPostProcessor {
+public final class CmsSignerResolver implements ScanPostProcessor<CmsSignerContext> {
     @Override
-    public void process(@Nonnull ScanContext context) throws IOException {
+    public void process(@Nonnull CmsSignerContext context) throws IOException {
         if (context.cmsSignatures().isEmpty()) {
             return;
         }

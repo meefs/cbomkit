@@ -40,7 +40,7 @@ import org.pqca.scan.file.material.ObservedCmsSignature;
 import org.pqca.scan.file.material.ObservedOpenPgpKey;
 import org.pqca.scan.file.material.ObservedOpenPgpSignature;
 
-public final class ScanContext {
+final class ScanContext implements ScanPostProcessor.Findings {
     @Nonnull private final Consumer<List<INode>> output;
 
     // Group certificate occurrences by identity. Cross-signed certificates can share a key.
@@ -161,21 +161,25 @@ public final class ScanContext {
 
     // Certificates and trust
 
+    @Override
     @Nonnull
     public List<ObservedCertificate> certificates() {
         return certificatesByIdentity.values().stream().map(List::getFirst).toList();
     }
 
+    @Override
     @Nonnull
     public List<ObservedCertificate> occurrencesOf(@Nonnull ObservedCertificate certificate) {
         return Collections.unmodifiableList(
                 certificatesByIdentity.getOrDefault(certificate.identity(), List.of()));
     }
 
+    @Override
     public boolean signingKeyKnown(@Nonnull ObservedCertificate certificate) {
         return certificatesWithSigningKey.contains(certificate.identity());
     }
 
+    @Override
     public void addReferenceCertificate(@Nonnull ObservedCertificate certificate) {
         // Reuse a scanned key or keep this one for subsequent cross-signed issuers.
         var key = certificate.node().getSubjectPublicKey().orElseThrow();
@@ -188,6 +192,7 @@ public final class ScanContext {
         certificatesByIdentity.putIfAbsent(certificate.identity(), List.of(certificate));
     }
 
+    @Override
     public void recordVerifiedIssuer(
             @Nonnull ObservedCertificate child, @Nonnull ObservedCertificate issuer) {
         // Different trust settings can give the same self-signed certificate several components.
@@ -205,27 +210,32 @@ public final class ScanContext {
         }
     }
 
+    @Override
     public boolean isTrustAnchor(@Nonnull String path) {
         return trustAnchors.contains(path);
     }
 
     // Signatures
 
+    @Override
     @Nonnull
     public List<ObservedCmsSignature> cmsSignatures() {
         return Collections.unmodifiableList(cmsSignatures);
     }
 
+    @Override
     @Nonnull
     public List<ObservedOpenPgpKey> openPgpKeys() {
         return Collections.unmodifiableList(openPgpKeys);
     }
 
+    @Override
     @Nonnull
     public List<ObservedOpenPgpSignature> openPgpSignatures() {
         return Collections.unmodifiableList(openPgpSignatures);
     }
 
+    @Override
     @Nonnull
     public Map<String, List<DigestMaterial>> jarManifestDigests() {
         return Collections.unmodifiableMap(jarManifestDigests);
@@ -233,10 +243,12 @@ public final class ScanContext {
 
     // Report metadata
 
+    @Override
     public void addProperty(@Nonnull String name, @Nonnull String value) {
         properties.put(name, value);
     }
 
+    @Override
     public void addTool(@Nonnull CBOMOptions.Tool tool) {
         tools.add(tool);
     }

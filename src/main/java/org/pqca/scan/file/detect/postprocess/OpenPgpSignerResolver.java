@@ -21,13 +21,13 @@ import com.ibm.mapper.model.Key;
 import jakarta.annotation.Nonnull;
 import java.util.HashMap;
 import java.util.Optional;
-import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
+import org.pqca.scan.file.detect.ScanPostProcessor.OpenPgpSignerContext;
 
 /** Links an OpenPGP issuer claim only when it identifies a single scanned key component. */
-public final class OpenPgpSignerResolver implements ScanPostProcessor {
+public final class OpenPgpSignerResolver implements ScanPostProcessor<OpenPgpSignerContext> {
     @Override
-    public void process(@Nonnull ScanContext context) {
+    public void process(@Nonnull OpenPgpSignerContext context) {
         if (context.openPgpSignatures().isEmpty()) {
             return;
         }

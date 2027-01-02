@@ -23,18 +23,18 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
-import org.pqca.scan.file.detect.ScanContext;
 import org.pqca.scan.file.detect.ScanPostProcessor;
+import org.pqca.scan.file.detect.ScanPostProcessor.JarSignatureContext;
 import org.pqca.scan.file.material.ObservedCmsSignature.SignerRole;
 
 /** Pairs JAR signature files and CMS blocks by name, independently of scan order. */
-public final class JarSignatureResolver implements ScanPostProcessor {
+public final class JarSignatureResolver implements ScanPostProcessor<JarSignatureContext> {
     @Nonnull
     private static final Pattern BLOCK =
             Pattern.compile("\\.(?:RSA|DSA|EC)\\z", Pattern.CASE_INSENSITIVE);
 
     @Override
-    public void process(@Nonnull ScanContext context) {
+    public void process(@Nonnull JarSignatureContext context) {
         if (context.jarManifestDigests().isEmpty() || context.cmsSignatures().isEmpty()) {
             return;
         }

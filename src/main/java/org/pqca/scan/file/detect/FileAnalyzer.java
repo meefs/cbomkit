@@ -26,6 +26,7 @@ import org.pqca.files.FileTree;
 import org.pqca.files.ScanFile;
 import org.pqca.scan.ScanMetadata;
 import org.pqca.scan.file.ScanCoverage;
+import org.pqca.scan.file.detect.ScanPostProcessor.Findings;
 
 /**
  * Streams findings from one file tree. Create an analyzer for each scan and call {@link #finish()}
@@ -34,7 +35,7 @@ import org.pqca.scan.file.ScanCoverage;
 public final class FileAnalyzer implements FileTree.Visitor {
     @Nonnull private final DetectorChain detectors;
     @Nonnull private final DetectorChain embeddedDetectors;
-    @Nonnull private final List<ScanPostProcessor> postProcessors;
+    @Nonnull private final List<ScanPostProcessor<? super Findings>> postProcessors;
     @Nonnull private final ReadPolicy readPolicy;
     @Nonnull private final ScanCoverage coverage;
     @Nonnull private final ScanContext scan;
@@ -50,7 +51,7 @@ public final class FileAnalyzer implements FileTree.Visitor {
     public FileAnalyzer(
             @Nonnull DetectorChain detectors,
             @Nonnull DetectorChain embeddedDetectors,
-            @Nonnull List<ScanPostProcessor> postProcessors,
+            @Nonnull List<? extends ScanPostProcessor<? super Findings>> postProcessors,
             @Nonnull ReadPolicy readPolicy,
             @Nonnull ScanCoverage coverage,
             @Nonnull Consumer<List<INode>> output) {
@@ -98,7 +99,7 @@ public final class FileAnalyzer implements FileTree.Visitor {
     public ScanMetadata finish() throws IOException {
         try {
             // Later processors can use findings added by earlier ones.
-            for (ScanPostProcessor processor : postProcessors) {
+            for (var processor : postProcessors) {
                 processor.process(scan);
             }
 

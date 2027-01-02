@@ -56,18 +56,24 @@ import org.pqca.scan.file.FileScanOptions;
 import org.pqca.scan.file.ScanCoverage;
 import org.pqca.scan.file.ScanCoverage.Reason;
 import org.pqca.scan.file.ScanCoverage.Target;
+import org.pqca.scan.file.detect.ScanPostProcessor.CertificateTrustContext;
+import org.pqca.scan.file.detect.ScanPostProcessor.Findings;
+import org.pqca.scan.file.detect.ScanPostProcessor.MetadataContext;
+import org.pqca.scan.file.detect.ScanPostProcessor.PublicIssuerContext;
 import org.pqca.scan.file.detect.der.DerDetector;
 import org.pqca.scan.file.detect.keystore.KeyStoreDetector;
 import org.pqca.scan.file.detect.postprocess.CertificateIssuerResolver;
 import org.pqca.scan.file.detect.postprocess.TrustAnchorResolver;
+import org.pqca.scan.file.material.ObservedCertificate;
 
 class FileAnalyzerTest {
     @Nonnull
-    private static FileAnalyzer analyzerWithoutDetectors(@Nonnull ScanPostProcessor... processors) {
+    private static FileAnalyzer analyzerWithoutDetectors(
+            @Nonnull List<? extends ScanPostProcessor<? super Findings>> processors) {
         return new FileAnalyzer(
                 DetectorChain.EMPTY,
                 DetectorChain.EMPTY,
-                List.of(processors),
+                processors,
                 ReadPolicy.DIRECTORY,
                 new ScanCoverage(Target.DIRECTORY),
                 nodes -> fail("Unexpected findings without detectors"));
@@ -98,7 +104,7 @@ class FileAnalyzerTest {
     @Test
     void countsInMemoryFilesWithoutCountingTheirEmbeddedFields() throws IOException {
         // A plugin can supply a complete file directly without a filesystem visit.
-        var analyzer = analyzerWithoutDetectors();
+        var analyzer = analyzerWithoutDetectors(List.of());
         var file = FileContent.ofText("config", "value: YQ==");
         analyzer.analyze(file);
         analyzer.analyze(file.embedded(new byte[] {'a'}, FindingLocation.line(1)));
@@ -156,10 +162,11 @@ class FileAnalyzerTest {
     void postProcessingErrorsDoNotPrintTheirMessages() {
         // Simulate a parser failure while resolving deferred findings.
         var failure = new IllegalStateException("private data");
-        var analyzer =
-                analyzerWithoutDetectors(scan -> {
+        ScanPostProcessor<Findings> broken =
+                scan -> {
                     throw failure;
-                });
+                };
+        var analyzer = analyzerWithoutDetectors(List.of(broken));
 
         // Callers can inspect the original error separately from the safe diagnostic.
         var error = assertThrows(IOException.class, analyzer::finish);
@@ -206,7 +213,7 @@ class FileAnalyzerTest {
                 (file, context) -> {
                     throw failure;
                 };
-        ScanPostProcessor processor =
+        ScanPostProcessor<Findings> processor =
                 scan -> {
                     throw failure;
                 };
@@ -264,9 +271,9 @@ class FileAnalyzerTest {
                 new FileScanOptions(), root, new ScanCoverage(Target.DIRECTORY), findings);
     }
 
-    private record ReportingProcessor(String name) implements ScanPostProcessor {
+    private record ReportingProcessor(String name) implements ScanPostProcessor<MetadataContext> {
         @Override
-        public void process(@Nonnull ScanContext context) {
+        public void process(@Nonnull MetadataContext context) {
             context.addProperty(name, "enabled");
             context.addProperty("last", name);
             context.addTool(new CBOMOptions.Tool(name, "Example", null));
@@ -276,9 +283,8 @@ class FileAnalyzerTest {
     @Test
     void runsAllPostProcessorsInOrderEvenForAnEmptyTree() throws Exception {
         // Two post-processors contribute their own properties and tools.
-        var analyzer =
-                analyzerWithoutDetectors(
-                        new ReportingProcessor("first"), new ReportingProcessor("second"));
+        var processors = List.of(new ReportingProcessor("first"), new ReportingProcessor("second"));
+        var analyzer = analyzerWithoutDetectors(processors);
 
         // Finishing preserves registration order and the last value of a shared property.
         var metadata = analyzer.finish();
@@ -292,6 +298,37 @@ class FileAnalyzerTest {
         // A measured empty tree still has coverage.
         assertNotNull(metadata.coverage());
         assertEquals(0, metadata.coverage().examined());
+    }
+
+    @Test
+    void processorsWithDifferentContextsShareFindingsBeforePublication() throws Exception {
+        // Supply a reference after the walk and let the next processor see the same certificate.
+        var issuer = ObservedCertificate.fromCcadb(Pkcs7Bundles.certificate("issuer"));
+        var published = new ArrayList<INode>();
+        ScanPostProcessor<PublicIssuerContext> register =
+                context -> context.addReferenceCertificate(issuer);
+        ScanPostProcessor<CertificateTrustContext> inspect =
+                context -> {
+                    assertTrue(published.isEmpty());
+                    assertEquals(List.of(issuer), context.certificates());
+                    assertSame(issuer, context.occurrencesOf(issuer).getFirst());
+                    assertTrue(
+                            issuer.node()
+                                    .getProperties()
+                                    .contains(new AssetProperty("cbomkit:selfSigned", "true")));
+                };
+
+        // Run the real issuer resolver between the two processors, then publish exactly once.
+        var analyzer =
+                new FileAnalyzer(
+                        DetectorChain.EMPTY,
+                        DetectorChain.EMPTY,
+                        List.of(register, new CertificateIssuerResolver(), inspect),
+                        ReadPolicy.DIRECTORY,
+                        new ScanCoverage(Target.DIRECTORY),
+                        published::addAll);
+        analyzer.finish();
+        assertEquals(List.of(issuer.node()), published);
     }
 
     @Test
@@ -440,7 +477,7 @@ class FileAnalyzerTest {
         store.store(bytes, new char[0]);
 
         // Inspect the grouped copies after issuer and trust resolution.
-        ScanPostProcessor checkCopies =
+        ScanPostProcessor<Findings> checkCopies =
                 context -> {
                     var certificates = context.certificates();
                     assertEquals(1, certificates.size());

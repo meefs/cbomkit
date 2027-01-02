@@ -166,7 +166,9 @@ The Java packages live under [`src/main/java/org/pqca/`](src/main/java/org/pqca/
 
 Traversal and analysis share one [`ScanCoverage`](src/main/java/org/pqca/scan/file/ScanCoverage.java). `FileAnalyzer.finish()` returns [`ScanMetadata`](src/main/java/org/pqca/scan/ScanMetadata.java) with an immutable snapshot of the target type and counts. With `--show-skipped`, [`CoverageReporter`](src/main/java/org/pqca/scan/file/CoverageReporter.java) lists skipped paths as they occur. Before writing the CBOM, `ScanCommand` calls `CoverageReporter.report()` to log the summary or throw if the scan examined no files or `--fail-on-partial` rejects a partial scan.
 
-Post-processors contribute report properties and tools with `ScanContext.addProperty(name, value)` and `ScanContext.addTool(tool)`. The analyzer collects these contributions in order and uses the last value supplied for each property.
+For work that depends on findings across files, implement [`ScanPostProcessor<C>`](src/main/java/org/pqca/scan/file/detect/ScanPostProcessor.java) with the narrowest context interface you need. For example, `CertificateIssuerContext` lets a resolver read certificates and record verified issuers. `PublicIssuerContext` also lets it check for known signing keys, register reference certificates and add report properties.
+
+Register post-processors in `FileDetectors.create` in dependency order. `FileAnalyzer.finish()` runs them once after a successful walk, even for an empty tree. They share the same findings, so later processors see earlier updates. Use `ReportProperties` to add properties or `MetadataContext` to also report tools. The last value supplied for each property wins.
 
 To add a file detector, implement [`Detector<C>`](src/main/java/org/pqca/scan/file/detect/Detector.java) in its own package under `scan.file.detect` and register it in [`FileDetectors.create`](src/main/java/org/pqca/scan/file/FileDetectors.java). Choose the narrowest context interface for `C`. Keep format-specific helpers package-private and detector packages independent of each other.
 
