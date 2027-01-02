@@ -46,7 +46,7 @@ public final class EvalCommand implements Callable<Integer> {
                 .footerHeading("%nExamples:%n")
                 .footer(
                         "  cbomkit eval examples/assessment.cdx.json --policy policies/no-md5.yaml",
-                        "  cbomkit eval code.json --policy policies/no-md5.yaml > findings.json",
+                        "  cbomkit scan code . -o - | cbomkit eval - --policy policies/no-md5.yaml",
                         "",
                         "Exit codes: 0 pass, 1 evaluation error, 2 invalid arguments, 3 violations.");
 
@@ -57,7 +57,7 @@ public final class EvalCommand implements Callable<Integer> {
                         .type(Path.class)
                         .required(true)
                         .paramLabel("REPORT")
-                        .description("Path to a CycloneDX 1.6 or 1.7 JSON CBOM.")
+                        .description("Path to a CycloneDX 1.6 or 1.7 JSON CBOM. Use - for stdin.")
                         .build());
 
         // Require an explicit policy for every evaluation.
@@ -79,8 +79,12 @@ public final class EvalCommand implements Callable<Integer> {
         Path report = args.matchedPositionalValue(0, null);
         Path policy = args.matchedOptionValue("--policy", null);
 
-        // Evaluate all rules before printing any findings.
-        var result = PolicyCompiler.compile(policy).evaluate(report);
+        // Compile the policy before reading a potentially large report from the pipe.
+        var compiled = PolicyCompiler.compile(policy);
+        var result =
+                report.equals(Path.of("-"))
+                        ? compiled.evaluate(System.in)
+                        : compiled.evaluate(report);
 
         // PrintWriter reports write failures through checkError().
         var out = command.getOut();

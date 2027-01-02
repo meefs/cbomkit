@@ -110,10 +110,11 @@ public final class ScanCommand implements Callable<Integer> {
 
     private int scan() throws Exception {
         try {
-            // Exclude the previous report from local scans alongside the user's ignore patterns.
+            // Only a named report needs to be excluded from local scans.
             final CommandSpec spec = command.getCommandSpec();
             final String target = spec.positionalParameters().getFirst().getValue();
             final Path output = spec.findOption("--output").getValue();
+            final boolean stdout = output.equals(Path.of("-"));
             final IgnorePatterns patterns =
                     IgnorePatterns.of(spec.findOption("--ignore").getValue());
 
@@ -124,7 +125,8 @@ public final class ScanCommand implements Callable<Integer> {
 
             // Stream skipped paths in traversal order without retaining them in the result.
             final var reporter = new CoverageReporter(showSkipped);
-            final var request = new ScanRequest(target, patterns, output, reporter::skipped);
+            final var request =
+                    new ScanRequest(target, patterns, stdout ? null : output, reporter::skipped);
 
             // Configure the report before the scanner sends its first batch of findings.
             final var builder =
@@ -132,14 +134,19 @@ public final class ScanCommand implements Callable<Integer> {
                             .phase(spec.findOption("--phase").getValue());
             final ScanMetadata metadata = plugin.scan(request, builder::add);
 
-            // Only file scanners supply coverage. Check it before replacing an existing report.
+            // Check coverage before publishing anything to a pipe or replacing a file.
             if (metadata.coverage() != null) {
                 reporter.report(metadata.coverage(), failOnPartial);
             }
 
-            // Coverage is a CLI diagnostic and stays out of the CBOM properties.
-            builder.tools(metadata.tools()).properties(metadata.properties()).write(output);
-            LOG.info("Wrote CBOM to {}", output.toAbsolutePath().normalize());
+            // Keep stdout reserved for the report and only log a path for file output.
+            builder.tools(metadata.tools()).properties(metadata.properties());
+            if (stdout) {
+                builder.write(command.getOut());
+            } else {
+                builder.write(output);
+                LOG.info("Wrote CBOM to {}", output.toAbsolutePath().normalize());
+            }
             return CommandLine.ExitCode.OK;
         } catch (IgnorePatterns.InvalidPatternException invalid) {
             throw new ParameterException(command, invalid.getMessage());

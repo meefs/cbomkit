@@ -39,7 +39,7 @@ public final class ScanOptions {
                     .type(Path.class)
                     .required(true)
                     .paramLabel("FILE")
-                    .description("Write the CycloneDX JSON CBOM to FILE.");
+                    .description("Write the JSON CBOM to FILE or use - for stdout.");
 
     @Nonnull
     private final OptionSpec.Builder specVersion =

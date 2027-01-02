@@ -27,6 +27,8 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -39,10 +41,11 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.apache.commons.io.output.CloseShieldWriter;
+import org.apache.commons.io.output.WriterOutputStream;
 import org.cyclonedx.Version;
 import org.cyclonedx.exception.GeneratorException;
 import org.cyclonedx.generators.BomGeneratorFactory;
-import org.cyclonedx.generators.json.BomJsonGenerator;
 import org.cyclonedx.model.Bom;
 import org.cyclonedx.model.Component;
 import org.cyclonedx.model.LifecycleChoice.Phase;
@@ -91,6 +94,25 @@ public final class CbomBuilder {
         return this;
     }
 
+    public void write(@Nonnull PrintWriter out) throws IOException {
+        // Stream the generator's UTF-8 bytes to Picocli's writer without closing it.
+        try (var stream =
+                WriterOutputStream.builder()
+                        .setWriter(CloseShieldWriter.wrap(out))
+                        .setCharset(StandardCharsets.UTF_8)
+                        .get()) {
+            writeJson(stream);
+        } catch (GeneratorException failure) {
+            throw new IOException("Could not write CBOM to stdout", failure);
+        }
+
+        // Terminate the document and check for failures hidden by PrintWriter.
+        out.println();
+        if (out.checkError()) {
+            throw new IOException("Could not write CBOM to stdout");
+        }
+    }
+
     public void write(@Nonnull Path destination) throws IOException {
         // Use the same resolved path for replacement and failure diagnosis.
         Path file = destination.toAbsolutePath().normalize();
@@ -104,6 +126,10 @@ public final class CbomBuilder {
                             + ": cannot write report"
                             + (cause.isEmpty() ? "" : " (" + cause + ")"));
         }
+    }
+
+    private void writeJson(@Nonnull OutputStream stream) throws GeneratorException {
+        BomGeneratorFactory.createJson(version, report()).writeJson(stream, true);
     }
 
     @Nonnull
@@ -125,12 +151,11 @@ public final class CbomBuilder {
         }
 
         // Write alongside the destination so a failed serialization preserves the old file.
-        final BomJsonGenerator generator = BomGeneratorFactory.createJson(version, report());
         Files.createDirectories(directory);
         Path temporary = Files.createTempFile(directory, ".cbomkit-", ".json");
         try {
             try (final OutputStream stream = Files.newOutputStream(temporary)) {
-                generator.writeJson(stream, true);
+                writeJson(stream);
             }
 
             // Replace the destination atomically when the filesystem supports it.

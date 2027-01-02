@@ -1,13 +1,21 @@
 <!-- Copyright (C) 2026 PQCA -->
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 
-# Evaluating a saved CBOM
+# Evaluating a CBOM
 
 Use a [source build](../CONTRIBUTING.md#build-from-source) to check a CycloneDX 1.6 or 1.7 JSON report against a local [CEL](https://cel.dev/) policy. Evaluation leaves the report unchanged and needs no access to the original target.
 
 ```sh
 cbomkit eval report.json --policy policy.yaml > findings.json
 ```
+
+To evaluate a scan directly, use `-o -` to write the report to stdout and `eval -` to read it from stdin:
+
+```sh
+cbomkit scan code ./checkout -o - | cbomkit eval - --policy policies/no-md5.yaml
+```
+
+`eval -` expects one complete JSON report. Empty input, a truncated report or multiple reports cause evaluation to exit with code `1` and no findings document. To read a file named `-`, use `eval ./-`.
 
 ## Reading the result
 

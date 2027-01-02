@@ -18,6 +18,8 @@
 package org.pqca;
 
 import jakarta.annotation.Nonnull;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.ServiceConfigurationError;
 import org.pqca.command.EvalCommand;
@@ -45,6 +47,8 @@ public final class Main {
             return;
         }
 
+        // Keep JSON in UTF-8 and let PrintWriter.checkError() detect a broken stdout pipe.
+        cli.setOut(new PrintWriter(System.out, true, StandardCharsets.UTF_8));
         System.exit(cli.execute(args));
     }
 

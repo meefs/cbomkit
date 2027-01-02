@@ -24,13 +24,17 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import jakarta.annotation.Nonnull;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
+import org.apache.commons.io.function.IOSupplier;
 import org.cyclonedx.Version;
 import org.cyclonedx.parsers.JsonParser;
 
 final class CbomReader {
     private static final JsonMapper JSON =
             JsonMapper.builder()
+                    // Jackson closes files it opens, but callers retain their input streams.
+                    .disable(StreamReadFeature.AUTO_CLOSE_SOURCE)
                     .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
                     .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                     .enable(DeserializationFeature.USE_LONG_FOR_INTS)
@@ -40,9 +44,25 @@ final class CbomReader {
 
     @Nonnull
     static CbomInventory read(@Nonnull Path file) throws IOException {
+        return read(file.toString(), () -> JSON.readTree(file.toFile()));
+    }
+
+    @Nonnull
+    static CbomInventory read(@Nonnull InputStream stdin) throws IOException {
+        return read("from stdin", () -> JSON.readTree(stdin));
+    }
+
+    @Nonnull
+    private static CbomInventory read(@Nonnull String source, @Nonnull IOSupplier<JsonNode> input)
+            throws IOException {
         try {
+            // An upstream failure can leave an empty pipe. Never evaluate it as an empty inventory.
+            JsonNode root = input.get();
+            if (root.isMissingNode()) {
+                throw new IllegalArgumentException("Expected a JSON document, got empty input");
+            }
+
             // Choose the schema from the report's declared CycloneDX version.
-            JsonNode root = JSON.readTree(file.toFile());
             Version version =
                     switch (root.path("specVersion").asText()) {
                         case "1.6" -> Version.VERSION_16;
@@ -60,7 +80,7 @@ final class CbomReader {
 
             return new CbomInventory(JSON.convertValue(root, new TypeReference<>() {}));
         } catch (IOException | IllegalArgumentException error) {
-            throw new IOException("Invalid CBOM " + file + ": " + error.getMessage(), error);
+            throw new IOException("Invalid CBOM " + source + ": " + error.getMessage(), error);
         }
     }
 }

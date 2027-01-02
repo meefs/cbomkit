@@ -40,6 +40,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class ScanCoverageIT {
     private static final Path CERTIFICATE =
             Path.of("src/test/resources/fixtures/ec-certificate.pem");
+    private static final String POLICY =
+            Path.of("policies/quantum_safe.yaml").toAbsolutePath().toString();
 
     @TempDir Path temp;
 
@@ -136,6 +138,73 @@ class ScanCoverageIT {
     }
 
     @Test
+    void pipelineEvaluatesTheNewScanEvenWhenADashFileWouldPass() throws Exception {
+        // An explicit path must still work for a file named "-".
+        Path root = target("dir", Map.of("notes.txt", "hello".getBytes()));
+        PackagedCli.run(temp, Map.of(), "scan", "dir", root.toString(), "-o", "./-");
+        byte[] previous = Files.readAllBytes(temp.resolve("-"));
+        var saved = PackagedCli.run(temp, Map.of(), "eval", "./-", "--policy", POLICY);
+        assertTrue(ScanReports.JSON.readTree(saved).required("passed").asBoolean());
+
+        // The new report and its UTF-8 evidence must reach evaluation through the pipe.
+        Files.copy(CERTIFICATE, root.resolve("証明書.pem"));
+        String output = pipeline(root, 0, 3);
+        var result = ScanReports.JSON.readTree(output);
+        assertFalse(result.required("passed").asBoolean());
+        assertTrue(result.required("findings").findValuesAsText("location").contains("証明書.pem"));
+        assertArrayEquals(previous, Files.readAllBytes(temp.resolve("-")));
+    }
+
+    @Test
+    void failedScanCannotFallBackToAPassingDashFile() throws Exception {
+        // An empty target makes the scanner exit before it can write any JSON.
+        Path root = target("dir", Map.of());
+        Files.writeString(
+                temp.resolve("-"), "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.7\"}");
+
+        // The evaluator must fail on the empty pipe and publish no result.
+        assertEquals("", pipeline(root, 1, 1));
+        String err = Files.readString(temp.resolve("eval.err"));
+        assertTrue(err.contains("Invalid CBOM from stdin") && err.contains("empty input"), err);
+    }
+
+    private String pipeline(Path root, int scanExit, int evalExit) throws Exception {
+        // Connect stdout directly to stdin and capture diagnostics from each process separately.
+        String cli = PackagedCli.CLI.toString();
+        var scan =
+                new ProcessBuilder(cli, "scan", "dir", root.toString(), "-o", "-")
+                        .redirectError(temp.resolve("scan.err").toFile());
+        var eval =
+                new ProcessBuilder(cli, "eval", "-", "--policy", POLICY)
+                        .redirectError(temp.resolve("eval.err").toFile())
+                        .redirectOutput(temp.resolve("findings.json").toFile());
+        var commands = List.of(scan, eval);
+        for (var command : commands) {
+            command.directory(temp.toFile());
+            command.environment().put("JAVA_HOME", System.getProperty("java.home"));
+        }
+
+        // Check both exit codes so a successful last command cannot hide an upstream failure.
+        var processes = ProcessBuilder.startPipeline(commands);
+        try {
+            for (var process : processes) {
+                assertTrue(process.waitFor(60, TimeUnit.SECONDS), "Pipeline timed out");
+            }
+            assertEquals(
+                    scanExit,
+                    processes.getFirst().exitValue(),
+                    Files.readString(temp.resolve("scan.err")));
+            assertEquals(
+                    evalExit,
+                    processes.getLast().exitValue(),
+                    Files.readString(temp.resolve("eval.err")));
+            return Files.readString(temp.resolve("findings.json"));
+        } finally {
+            processes.forEach(Process::destroyForcibly);
+        }
+    }
+
+    @Test
     void unreadableVulnerableDirectoryOnlyPassesAsPartial() throws Exception {
         Path root = target("dir", Map.of("notes.txt", "hello".getBytes()));
         Path hidden = Files.createDirectory(root.resolve("certs"));
@@ -164,11 +233,7 @@ class ScanCoverageIT {
 
     private void evaluate(int expected) {
         CommandResult.run(
-                expected,
-                "eval",
-                temp.resolve("report.json").toString(),
-                "--policy",
-                Path.of("policies/quantum_safe.yaml").toString());
+                expected, "eval", temp.resolve("report.json").toString(), "--policy", POLICY);
     }
 
     private String scan(String kind, Path root, int expected, String... options) throws Exception {

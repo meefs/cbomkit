@@ -25,6 +25,7 @@ import static org.pqca.CommandResult.scan;
 import static org.pqca.ScanReports.JSON;
 import static org.pqca.ScanReports.locations;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import jakarta.annotation.Nonnull;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -180,6 +181,58 @@ class ScanCommandTest {
     }
 
     @Test
+    void failedCoverageCheckLeavesStdoutEmpty() throws Exception {
+        Files.createFile(temp.resolve("empty"));
+        var result = run(1, "scan", "dir", temp.toString(), "-o", "-", "--show-skipped");
+        assertTrue(result.out().isEmpty(), result::out);
+        assertTrue(result.err().contains("Skipped empty: empty"), result::err);
+        assertTrue(result.err().contains("No files examined"), result::err);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"code", "dir", "image"})
+    void stdoutContainsOneReportAndNoDiagnostics(String scanner) throws Exception {
+        // Supply a target with findings for each scanner.
+        Path certificate = FILES.resolve("ec-certificate.pem");
+        Path root = temp.resolve("root");
+        switch (scanner) {
+            case "code" -> root = Checkout.ROOT;
+            case "dir" ->
+                    Files.copy(certificate, Files.createDirectory(root).resolve("server.pem"));
+            case "image" ->
+                    OciImages.write(root, Map.of("server.pem", Files.readAllBytes(certificate)));
+        }
+
+        // Parse through EOF to catch progress or completion messages after the JSON.
+        var result =
+                run(0, "scan", scanner, root.toString(), "--output", "-", "--spec-version", "1.6");
+        var report =
+                JSON.reader()
+                        .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                        .readTree(result.out());
+        assertEquals("1.6", report.required("specVersion").asText());
+        assertFalse(report.required("components").isEmpty());
+        ScanReports.assertReferences(report);
+        assertTrue(result.out().endsWith(System.lineSeparator()));
+        assertFalse(result.err().contains("Wrote CBOM to"), result::err);
+    }
+
+    @Test
+    void failedStdoutWriteIsAnIoError() throws Exception {
+        // A closed destination makes PrintWriter record a failure without throwing.
+        Files.writeString(temp.resolve("plain"), "hello");
+        var closed = Writer.nullWriter();
+        closed.close();
+        var err = new StringWriter();
+        var cli = Main.commandLine().setOut(new PrintWriter(closed)).setErr(new PrintWriter(err));
+
+        // A successful scan must still fail when it cannot publish the report.
+        assertEquals(1, cli.execute("scan", "dir", temp.toString(), "-o", "-"));
+        assertTrue(
+                err.toString().contains("[ERROR] Could not write CBOM to stdout"), err::toString);
+    }
+
+    @Test
     void failedReportReplacementDoesNotPrintTemporaryName() throws Exception {
         // Force a write failure at a destination whose name needs escaping.
         Path root = Files.createDirectory(temp.resolve("source"));
@@ -208,6 +261,7 @@ class ScanCommandTest {
         for (String scanner : List.of("code", "dir", "image")) {
             String help = run(0, "scan", scanner, "--help").out();
             assertTrue(help.startsWith("Usage: cbomkit scan " + scanner), help);
+            assertTrue(help.contains("- for stdout"), help);
             assertTrue(help.contains("--spec-version") && help.contains("default: 1.7"), help);
             assertTrue(help.contains("--ignore") && help.contains("--phase"), help);
             String phaseHelp =

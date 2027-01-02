@@ -22,6 +22,7 @@ import dev.cel.runtime.CelRuntime.Program;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.ArrayList;
 
@@ -39,6 +40,11 @@ public final class CompiledPolicy {
     @Nonnull
     public EvaluationResult evaluate(@Nonnull Path report) throws IOException {
         return evaluate(CbomReader.read(report));
+    }
+
+    @Nonnull
+    public EvaluationResult evaluate(@Nonnull InputStream stdin) throws IOException {
+        return evaluate(CbomReader.read(stdin));
     }
 
     @Nonnull

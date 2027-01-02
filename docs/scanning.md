@@ -11,6 +11,8 @@
 
 Each scan writes one [CycloneDX report](reference/reports.md). For a checkout containing both source code and key files, run `code` and `dir` with separate output paths. Keep reports outside the scan root.
 
+Use `-o -` to write the report to stdout for another command, such as [`cbomkit eval -`](evaluation.md). Progress and warnings go to stderr. Use `-o ./-` if you need a file named `-`.
+
 Use `--phase` with any scan to set the report's [lifecycle phase](reference/reports.md#lifecycle-phase). For example, `cbomkit scan image ./oci-layout --phase operations -o image.json` labels the image as deployed.
 
 ## Source code
@@ -67,7 +69,7 @@ The summary on stderr counts examined files, ignored entries and skips by reason
 - Failure to read the root or its ignore file, unrecoverable traversal errors, detector failures and image read errors are fatal. Image scans accept the same flag but never produce partial results.
 - Add `--show-skipped` to print skipped paths and causes on stderr. This exposes file and directory names in logs. Neither flag is available for `scan code`.
 
-Only a successful scan replaces the report. Check the exit code before evaluating it, since an older report can still exist after failure. Keep logs outside the target.
+Use `-o FILE` to replace a saved report only after a successful scan. Shell redirection (`-o - > FILE`) truncates the file before the scan starts. Check the exit code before evaluating a saved report, since an older report can still exist after failure. Keep logs outside the target.
 
 ```sh
 set -e

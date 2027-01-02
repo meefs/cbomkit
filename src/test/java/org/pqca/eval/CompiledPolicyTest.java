@@ -20,7 +20,9 @@ package org.pqca.eval;
 import static org.junit.jupiter.api.Assertions.*;
 
 import jakarta.annotation.Nonnull;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -260,11 +262,22 @@ class CompiledPolicyTest {
         assertTrue(error.getMessage().contains("digest"), error::getMessage);
     }
 
+    @Test
+    void streamAndFileGiveTheSameFindingsAndLeaveTheStreamOpen() throws Exception {
+        var policy = PolicyCompiler.compile(MD5);
+        try (var input = Files.newInputStream(EXAMPLE)) {
+            assertEquals(policy.evaluate(EXAMPLE), policy.evaluate(input));
+            assertEquals(-1, input.read());
+        }
+    }
+
     @ParameterizedTest
     @ValueSource(
             strings = {
+                "",
                 "not JSON",
                 "{}",
+                "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"specVersion\":\"1.7\"}",
                 "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.5\"}",
                 "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.7\",\"components\":{}}",
                 "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.7\"} {}",
@@ -277,6 +290,8 @@ class CompiledPolicyTest {
     void invalidOrAmbiguousInputCannotPass(String json) throws Exception {
         var policy = PolicyCompiler.compile(MD5);
         assertThrows(IOException.class, () -> policy.evaluate(report(json)));
+        var input = new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8));
+        assertThrows(IOException.class, () -> policy.evaluate(input));
     }
 
     private CompiledPolicy policy(String text) throws IOException {
