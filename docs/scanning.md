@@ -47,6 +47,14 @@ The scanner does not verify document, package or repository signatures, time sta
 
 On Linux, the launcher uses `C.UTF-8` for file names when the locale is `C`, `POSIX`, unset, or unavailable. Minimal containers without the `locale` command also need `C.UTF-8`. If your system lacks `C.UTF-8`, use `locale -a` to find an installed UTF-8 locale and set `LC_ALL` to it before running `cbomkit`.
 
+### Certificate issuers from CCADB
+
+`scan dir` and `scan image` can complete [issuer chains](reference/detection.md#certificate-issuers-and-trust) from the bundled Common CA Database (CCADB) snapshot. Issuer lookup stays offline. Use `--ccadb` to select a [local snapshot](reference/detection.md#refreshing-the-ccadb-snapshot).
+
+Certificates, public keys and algorithms supplied **only by CCADB** have a `cbomkit:source` property with value `ccadb` and no `evidence.occurrences`. An asset also found in the scan keeps its file evidence and has no CCADB source marker. The [shipped policies](evaluation.md#ccadb-reference-data) can report findings for either source.
+
+New scans no longer write `cbomkit:publicIssuer*` properties on the child. Follow `dependencies` in CycloneDX 1.6 or the `issuer` links in 1.7. Each issuer certificate carries its own program memberships. Cross-signed copies can lead to different roots.
+
 ### Scan coverage and CI
 
 Unlike 3.0.0-beta.3, `scan dir` and `scan image` exit with code 1 when they examine no files. A scan can succeed with zero findings. A file counts as examined once it has been read in full and all detectors have finished.

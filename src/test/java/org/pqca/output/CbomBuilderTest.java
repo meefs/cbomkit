@@ -71,6 +71,24 @@ class CbomBuilderTest {
     }
 
     @Test
+    void ccadbInARealLocationOrContextKeepsItsEvidence() throws Exception {
+        // A file can have a keystore alias called ccadb, and a non-file location can be observed.
+        var file = new DetectionLocation("store.p12").withAdditionalContext("ccadb");
+        var endpoint = DetectionLocation.nonFile("ccadb");
+        Path output = root.resolve("observed.json");
+        new CbomBuilder(Version.VERSION_17)
+                .add(List.of(new SHA2(256, file), new SHA2(256, endpoint)))
+                .write(output);
+
+        // Both observations belong to the merged algorithm.
+        var component = new JsonParser().parse(output.toFile()).getComponents().getFirst();
+        var hits = component.getEvidence().getOccurrences();
+        assertEquals(
+                List.of("store.p12", "ccadb"), hits.stream().map(Occurrence::getLocation).toList());
+        assertEquals("ccadb", hits.getFirst().getAdditionalContext());
+    }
+
+    @Test
     void toolsCanArriveAfterFindings() throws Exception {
         // Supply tools after the collector has already mapped the findings.
         Path output = root.resolve("report.json");

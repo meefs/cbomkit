@@ -69,6 +69,14 @@ public record ObservedCertificate(
         return new ObservedCertificate(node, holder, trustedEntry);
     }
 
+    @Nonnull
+    public static ObservedCertificate fromCcadb(@Nonnull X509CertificateHolder holder)
+            throws IOException {
+        // An empty path cannot name a scanned file. CbomBuilder removes this placeholder.
+        var location = DetectionLocation.nonFile("").withAdditionalContext("ccadb");
+        return from(holder, "DER", location);
+    }
+
     /** Copies with different OpenSSL trust settings have distinct component identities. */
     @Nonnull
     public String identity() {

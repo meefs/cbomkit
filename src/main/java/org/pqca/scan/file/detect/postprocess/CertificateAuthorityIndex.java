@@ -17,10 +17,6 @@
  */
 package org.pqca.scan.file.detect.postprocess;
 
-import com.ibm.mapper.model.Algorithm;
-import com.ibm.mapper.model.Certificate;
-import com.ibm.mapper.model.KeyLength;
-import com.ibm.mapper.model.PublicKey;
 import com.ibm.mapper.model.Sha256Fingerprint;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
@@ -36,6 +32,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.zip.GZIPInputStream;
+import javax.security.auth.x500.X500Principal;
 import org.bouncycastle.asn1.x509.SubjectKeyIdentifier;
 import org.bouncycastle.cert.X509CertificateHolder;
 import org.pqca.scan.file.detect.ScanPostProcessor;
@@ -49,8 +46,11 @@ final class CertificateAuthorityIndex {
     @Nonnull private final LocalDate date;
     @Nonnull private final Map<String, Entry> byFingerprint = new HashMap<>();
     @Nonnull private final Map<String, List<Entry>> byKeyId = new HashMap<>();
+    @Nonnull private final Map<String, List<Entry>> copiesByFingerprint = new HashMap<>();
 
     private record Report(@Nonnull LocalDate date, @Nonnull List<Entry> certificates) {}
+
+    private record SubjectKey(@Nonnull X500Principal subject, @Nonnull Sha256Fingerprint spki) {}
 
     record Entry(
             @Nonnull String sha256,
@@ -82,33 +82,6 @@ final class CertificateAuthorityIndex {
         X509CertificateHolder certificate() throws IOException {
             return new X509CertificateHolder(der);
         }
-
-        /** Keep reference data on the child; the issuer certificate was not found in the scan. */
-        void describeIssuer(@Nonnull Certificate child, @Nonnull PublicKey key) {
-            // Only a participating issuer contributes public program information.
-            if (roots.isEmpty() && intermediates.isEmpty()) {
-                return;
-            }
-
-            // Preserve each role alongside the combined list used by existing policies.
-            child.addProperty("cbomkit:publicIssuerSha256", sha256);
-            for (var program : roots) {
-                child.addProperty("cbomkit:publicIssuerPrograms", program);
-                child.addProperty("cbomkit:publicIssuerRootPrograms", program);
-            }
-            for (var program : intermediates) {
-                child.addProperty("cbomkit:publicIssuerPrograms", program);
-                child.addProperty("cbomkit:publicIssuerIntermediatePrograms", program);
-            }
-
-            // Include the issuer's key length when describing its algorithm.
-            for (var node : key.getChildren().values()) {
-                if (node instanceof Algorithm algorithm) {
-                    key.hasChildOfType(KeyLength.class).ifPresent(algorithm::put);
-                    child.addProperty("cbomkit:publicIssuerKeyAlgorithm", algorithm.asString());
-                }
-            }
-        }
     }
 
     private CertificateAuthorityIndex(@Nonnull Report report) throws IOException {
@@ -118,14 +91,26 @@ final class CertificateAuthorityIndex {
             throw new IllegalArgumentException("Empty CCADB snapshot");
         }
 
-        // Every certificate has a unique fingerprint, including older roots without an SKI.
+        // Group cross-signs while decoding each certificate once. Only the lists survive indexing.
+        Map<SubjectKey, List<Entry>> copies = new HashMap<>();
         for (var entry : report.certificates()) {
             if (byFingerprint.put(entry.sha256(), entry) != null) {
                 throw new IllegalArgumentException("Duplicate CCADB fingerprint");
             }
 
-            // Cross-signed copies can share the same subject key identifier.
-            var id = SubjectKeyIdentifier.fromExtensions(entry.certificate().getExtensions());
+            // Parent fingerprints can identify older certificates without a key identifier.
+            var certificate = entry.certificate();
+            var key =
+                    new SubjectKey(
+                            new X500Principal(certificate.getSubject().getEncoded()),
+                            Sha256Fingerprint.of(
+                                    certificate.getSubjectPublicKeyInfo().getEncoded()));
+            var group = copies.computeIfAbsent(key, ignored -> new ArrayList<>());
+            group.add(entry);
+            copiesByFingerprint.put(entry.sha256(), group);
+
+            // A scanned leaf can identify its issuer by authority key identifier.
+            var id = SubjectKeyIdentifier.fromExtensions(certificate.getExtensions());
             if (id != null) {
                 var ski = HexFormat.of().withUpperCase().formatHex(id.getKeyIdentifier());
                 byKeyId.computeIfAbsent(ski, ignored -> new ArrayList<>()).add(entry);
@@ -164,17 +149,9 @@ final class CertificateAuthorityIndex {
         return byFingerprint.get(sha256);
     }
 
-    /** Match the whole certificate, whichever trust settings distinguish its component. */
-    void markMembership(@Nonnull Certificate certificate, @Nonnull X509CertificateHolder holder)
-            throws IOException {
-        Entry entry = byFingerprint(Sha256Fingerprint.of(holder.getEncoded()).hex());
-        if (entry != null) {
-            entry.roots()
-                    .forEach(program -> certificate.addProperty("cbomkit:rootPrograms", program));
-            entry.intermediates()
-                    .forEach(program ->
-                            certificate.addProperty("cbomkit:intermediatePrograms", program));
-        }
+    @Nonnull
+    List<Entry> parentCandidates(@Nonnull String sha256) {
+        return copiesByFingerprint.getOrDefault(sha256, List.of());
     }
 
     @Nonnull

@@ -189,22 +189,23 @@ Each component links to its own subject key and issuers. A certificate signed by
 
 Follow a certificate's `dependsOn` references to issuer certificates, then each issuer's `subjectPublicKeyRef` to its key. CycloneDX 1.7 also labels issuers in `certificateProperties.relatedCryptographicAssets` with `type: issuer`.
 
-The child's issuer name must match the candidate's subject name. Authority and subject key identifiers must agree when both are present. Several certificates can verify the signature with the same key. A verified self-signature supplies signing parameters without a self-link.
+The child's issuer name must match the candidate's subject name. When comparing scanned certificates, authority and subject key identifiers must agree if both are present. Several certificates can verify the signature with the same key. A verified self-signature supplies signing parameters without a self-link.
 
-| Certificate property | Meaning |
+| Component property | Meaning |
 | --- | --- |
 | `cbomkit:selfSigned` | `true` when the subject and issuer names match and the certificate's own public key verifies its signature. The scanner adds no self-link and infers no trust. |
 | `cbomkit:trustAnchor` | At least one occurrence is a trusted [key store entry](#key-stores) or comes from a trust location. A self-signature alone is insufficient. |
 | `cbomkit:certificateSha256`, `cbomkit:openssl*` | [OpenSSL trust settings](#openssl-trust-settings) of a `TRUSTED CERTIFICATE` block |
 | `cbomkit:rootPrograms` | Programs that list this exact certificate as an included root in the [Common CA Database (CCADB)](https://www.ccadb.org/resources) |
 | `cbomkit:intermediatePrograms` | Programs that mark this exact intermediate as trusted and not revoked in CCADB |
-| `cbomkit:publicIssuerSha256`, `cbomkit:publicIssuerKeyAlgorithm` | Fingerprints and signing-key algorithm of matching public issuers when no scanned issuer verifies |
-| `cbomkit:publicIssuerRootPrograms`, `cbomkit:publicIssuerIntermediatePrograms` | Programs that include a matching public issuer as a root or trust it as an intermediate, respectively |
-| `cbomkit:publicIssuerPrograms` | Combined list of programs across both issuer roles, retained for existing policies |
+| `cbomkit:source` | `ccadb` for a certificate, public key or algorithm supplied only by the offline snapshot |
+| `cbomkit:missingIssuerSha256` | A parent fingerprint listed by CCADB whose certificate is absent from the snapshot |
 
-CCADB matches exact certificates by whole-DER SHA-256. An offline issuer lookup requires the child's authority key identifier, matching issuer name and a valid signature. It can supply signing parameters even without program trust and never adds occurrences for certificates found only in CCADB.
+The scanner matches a scanned certificate to its CCADB record by whole-DER SHA-256. For a certificate outside the snapshot with no verified local issuer, it looks up the child's authority key identifier among CCADB subject key identifiers.
 
-When several CCADB certificates match the same issuer key, the child lists each program once per role across all matches. For example, a program that includes the root and trusts a cross-signed copy appears in both role lists and once in `cbomkit:publicIssuerPrograms`. The report does not pair individual program names with issuer fingerprints.
+For each CCADB record, the scanner follows every listed parent and also checks all certificates with that parent's subject and public key. It verifies the issuer name and signature at each step. A self-issued record or one without a parent ends the lookup. If a parent is absent, [evaluation](../evaluation.md#certificate-issuer-chains) reports a `missing` path and keeps any other paths.
+
+Each verified issuer has a [certificate component](../scanning.md#certificate-issuers-from-ccadb), even if no program lists it. For example, a self-signed root and a cross-signed copy share a key but have separate fingerprints, program memberships and issuer links. Membership alone does not establish local trust.
 
 ### Trust store locations
 

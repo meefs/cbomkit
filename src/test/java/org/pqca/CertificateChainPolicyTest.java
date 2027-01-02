@@ -27,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.cyclonedx.Version;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -138,30 +139,140 @@ class CertificateChainPolicyTest {
     @EnumSource(
             value = Version.class,
             names = {"VERSION_16", "VERSION_17"})
-    void leafAloneGetsOnePublicIssuerFromTheOfflineSnapshot(Version version) throws Exception {
-        // Keep the issuer out of the filesystem and supply an exact public CA record.
-        var ca = identity("public", "secp256r1");
-        var root = issueCa(ca, ca, 1);
+    void leafAloneReachesBothTheListedRootAndItsCrossSign(Version version) throws Exception {
+        // Only the cross-signed copy of the P-384 root leads to the P-256 CA.
+        var p256 = identity("P-256", "secp256r1");
+        var p384 = identity("P-384", "secp384r1");
+        var ca = identity("intermediate", "secp384r1");
+        var root = issueCa(p384, p384, 1);
+        var other = issueCa(p256, p256, 2);
+        var cross = issueCa(p384, p256, 3);
+        var intermediate = issueCa(ca, p384, 4);
+        var leaf = issue(identity("leaf", "secp384r1"), ca, 5);
+
+        // CCADB lists only the self-signed copy as the intermediate's parent.
+        var ccadb =
+                snapshot(
+                        temp.resolve("ccadb.gz"),
+                        List.of(
+                                entry(
+                                        intermediate,
+                                        List.of(),
+                                        List.of("Chrome"),
+                                        fingerprint(root)),
+                                entry(root, List.of("Chrome"), List.of()),
+                                entry(cross, List.of(), List.of("Apple"), fingerprint(other)),
+                                entry(other, List.of("Apple"), List.of())));
+
+        // The paths retain the exact certificates, their program roles and the issuer keys.
+        String condition =
+                """
+                size(chains) == 2 && chains.all(c, c.end == 'root'
+                  && c.issuers[0].name == 'CN=intermediate'
+                  && c.issuers[0].intermediatePrograms == ['Chrome']
+                  && c.issuers[1].algorithm == 'EC-secp384r1'
+                  && c.issuers.all(i, i.source == 'ccadb' && !i.trustAnchor
+                    && i.caKnown == (bom.specVersion == '1.7') && i.ca == i.caKnown
+                    && has(i.notValidBefore) && has(i.notValidAfter)
+                    && !has(byRef[i['bom-ref']].evidence)))
+                && chains.exists(c, size(c.issuers) == 2 && c.issuers[1].sha256 == '%s'
+                  && c.issuers[1].rootPrograms == ['Chrome'])
+                && chains.exists(c, size(c.issuers) == 3 && c.issuers[1].sha256 == '%s'
+                  && c.issuers[1].intermediatePrograms == ['Apple']
+                  && c.issuers[2].rootPrograms == ['Apple']
+                  && c.issuers[2].algorithm == 'EC-secp256r1')
+                """
+                        .formatted(fingerprint(root), fingerprint(cross));
+        assertOnlyLeafMatches(
+                condition,
+                reports(
+                        version,
+                        Map.of("leaf.der", leaf.getEncoded()),
+                        "--ccadb",
+                        ccadb.toString()));
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = Version.class,
+            names = {"VERSION_16", "VERSION_17"})
+    void unpublishedParentLeavesAMissingPathEvenWithProgramMembership(Version version)
+            throws Exception {
+        // A certificate with the correct key is available, but the listed parent is absent.
+        var root = identity("root", "secp256r1");
+        var ca = identity("intermediate", "secp384r1");
+        var intermediate = issueCa(ca, root, 1);
         var leaf = issue(identity("leaf", "secp384r1"), ca, 2);
         var ccadb =
                 snapshot(
                         temp.resolve("ccadb.gz"),
-                        List.of(entry(root, List.of("Chrome"), List.of())));
-        var files = Map.of("leaf.der", leaf.getEncoded());
+                        List.of(
+                                entry(intermediate, List.of(), List.of("Apple"), "ab".repeat(32)),
+                                entry(issueCa(root, root, 3), List.of("Apple"), List.of())));
 
-        // Unscanned issuers have no component reference, dates or separate curve and size fields.
+        // Neither program membership nor an unrelated record can complete the path.
         String condition =
                 """
-                size(chains) == 1 && chains[0].end == 'public' && size(chains[0].issuers) == 1
-                && chains[0].issuers.exists(i, i.source == 'ccadb' && i.name == 'CN=public'
-                  && i.sha256 == '%s' && i.algorithm == 'EC-secp256r1'
-                  && i.ca && i.caKnown == (bom.specVersion == '1.7')
-                  && i.rootPrograms == ['Chrome'] && i.intermediatePrograms == []
-                  && !i.trustAnchor && !('bom-ref' in i) && !has(i.notValidBefore)
-                  && !has(i.notValidAfter) && !has(i.curve) && !has(i.size))
+                size(chains) == 1 && chains[0].end == 'missing' && size(chains[0].issuers) == 1
+                && chains[0].issuers[0].intermediatePrograms == ['Apple']
+                && chains[0].issuers[0].source == 'ccadb'
+                """;
+        assertOnlyLeafMatches(
+                condition,
+                reports(
+                        version,
+                        Map.of("leaf.der", leaf.getEncoded()),
+                        "--ccadb",
+                        ccadb.toString()));
+    }
+
+    @Test
+    void missingAndCyclicBranchesDoNotHideACompletePublicPath() throws Exception {
+        // A and B cross-sign each other. The same B key also has a self-signed root.
+        var a = identity("A", "secp384r1");
+        var b = identity("B", "secp256r1");
+        var leaf = issue(identity("leaf", "secp384r1"), a, 1);
+        var first = issueCa(a, b, 2);
+        var second = issueCa(b, a, 3);
+        var root = issueCa(b, b, 4);
+
+        // Reject listed parents with the wrong signing key or the wrong subject name.
+        var wrongKey = issue(identity("B", "secp256r1"), b, 5, b);
+        var wrongName = issue(new Identity(a.name(), b.key()), b, 6);
+        var ccadb =
+                snapshot(
+                        temp.resolve("ccadb.gz"),
+                        List.of(
+                                entry(
+                                        first,
+                                        List.of(),
+                                        List.of("Apple"),
+                                        fingerprint(wrongKey),
+                                        fingerprint(wrongName),
+                                        "ab".repeat(32),
+                                        fingerprint(second),
+                                        fingerprint(root)),
+                                entry(second, List.of(), List.of(), fingerprint(first)),
+                                entry(root, List.of("Apple"), List.of()),
+                                entry(wrongKey, List.of(), List.of()),
+                                entry(wrongName, List.of(), List.of())));
+
+        // The two listed B parents share a key. Each path must appear only once.
+        String condition =
                 """
-                        .formatted(fingerprint(root));
-        assertOnlyLeafMatches(condition, reports(version, files, "--ccadb", ccadb.toString()));
+                size(chains) == 3
+                && chains.exists(c, c.end == 'missing' && size(c.issuers) == 1)
+                && chains.exists(c, c.end == 'cycle' && size(c.issuers) == 2)
+                && chains.exists(c, c.end == 'root' && size(c.issuers) == 2
+                  && c.issuers[1].rootPrograms == ['Apple'])
+                """;
+        assertOnlyLeafMatches(
+                condition,
+                reports(
+                        Version.VERSION_17,
+                        Map.of("leaf.der", leaf.getEncoded()),
+                        "--ccadb",
+                        ccadb.toString()));
     }
 
     private void assertOnlyLeafMatches(String condition, List<Path> reports) throws Exception {

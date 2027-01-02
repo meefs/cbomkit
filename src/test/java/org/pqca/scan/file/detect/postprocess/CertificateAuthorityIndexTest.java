@@ -98,9 +98,15 @@ class CertificateAuthorityIndexTest {
                 builder.build(
                         new JcaContentSignerBuilder("SHA256withECDSA")
                                 .build(root.key().getPrivate()));
+        var cross = issueCa(root, identity("issuer", "secp256r1"), 2);
+        var other = issueCa(identity("root", "secp384r1"), root, 3);
         var file =
                 snapshot(
-                        temp.resolve("root.gz"), List.of(entry(cert, List.of("Apple"), List.of())));
+                        temp.resolve("root.gz"),
+                        List.of(
+                                entry(cert, List.of("Apple"), List.of()),
+                                entry(cross, List.of(), List.of()),
+                                entry(other, List.of(), List.of())));
 
         // Membership is independent of the direct issuer lookup.
         var index = CertificateAuthorityIndex.load(file);
@@ -108,6 +114,11 @@ class CertificateAuthorityIndexTest {
         assertNotNull(found);
         assertEquals(List.of("Apple"), found.roots());
         assertTrue(index.candidates(null).isEmpty());
+
+        // Parent expansion uses the same subject and key even when only one copy has an SKI.
+        var expected = List.of(found, index.byFingerprint(fingerprint(cross)));
+        assertEquals(expected, index.parentCandidates(fingerprint(cert)));
+        assertEquals(expected, index.parentCandidates(fingerprint(cross)));
     }
 
     @Test

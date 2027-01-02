@@ -34,6 +34,7 @@ record ReportCertificate(
         @Nonnull List<String> issuerRefs,
         boolean selfSigned,
         boolean publicCa,
+        boolean missingIssuer,
         @Nullable Map<String, Object> publicIssuer) {
     private static final Pattern SHA256 = Pattern.compile("[0-9a-fA-F]{64}");
     private static final String ID_PREFIX = "certificate@id:";
@@ -80,6 +81,7 @@ record ReportCertificate(
                 refs,
                 selfSigned,
                 !roots.isEmpty() || !intermediates.isEmpty(),
+                values(data, "missingIssuerSha256").stream().anyMatch(SHA256.asMatchPredicate()),
                 refs.isEmpty() && !selfSigned ? publicIssuer(data, cert, version17) : null);
     }
 

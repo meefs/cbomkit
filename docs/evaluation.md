@@ -74,8 +74,8 @@ Each chain has `issuers`, ordered from the direct issuer outward, and `end`. The
 | `end` | Meaning |
 | --- | --- |
 | `root` | The scanner recorded a verified self-signature (`cbomkit:selfSigned`). Matching names alone are insufficient, including in older reports. |
-| `public` | The last certificate belongs to a CCADB program and has no further issuer, or the scanner supplied a CCADB issuer from its offline snapshot. |
-| `missing` | The report gives no further issuer or a referenced issuer is missing. |
+| `public` | The last certificate belongs to a CCADB program and has no further issuer or known missing parent. Older reports can also supply a final issuer through `cbomkit:publicIssuer*`. |
+| `missing` | A referenced issuer is missing, the scanner recorded an unpublished parent (`cbomkit:missingIssuerSha256`), or the report gives no issuer and neither `root` nor `public` applies. |
 | `cycle` | The next certificate already appears on this path. The repeated certificate is omitted. |
 | `truncated` | An issuer or another path was omitted because of a traversal limit. |
 

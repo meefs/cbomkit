@@ -40,6 +40,7 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.pqca.fixture.Pkcs7Bundles;
+import org.pqca.fixture.TrustedCertificates;
 
 class CertificateIssuersTest {
     @Nonnull @TempDir Path temp;
@@ -336,7 +337,11 @@ class CertificateIssuersTest {
                                 entry(anchor, List.of("Mozilla", "Apple"), List.of()),
                                 entry(collision, List.of(), List.of("Microsoft")),
                                 entry(renamed, List.of(), List.of("Apple")),
-                                entry(intermediate, List.of(), List.of("Chrome")),
+                                entry(
+                                        intermediate,
+                                        List.of(),
+                                        List.of("Chrome"),
+                                        fingerprint(anchor)),
                                 entry(privateCa, List.of(), List.of())));
 
         // Leave the intermediate out of the scan so the snapshot supplies the issuer details.
@@ -349,7 +354,7 @@ class CertificateIssuersTest {
         var report =
                 CommandResult.scan(
                         "dir", files, temp.resolve("offline.json"), "--ccadb", snapshot.toString());
-        assertEquals(5, report.findValues("certificateProperties").size());
+        assertEquals(7, report.findValues("certificateProperties").size());
         assertEquals(List.of("2025-01-02"), properties(report.get("metadata"), "ccadbDate"));
 
         // Only the exact root in the snapshot should inherit its program memberships.
@@ -358,21 +363,28 @@ class CertificateIssuersTest {
         assertTrue(properties(rootNode, "trustAnchor").isEmpty());
         assertTrue(properties(certificate(report, reissued), "rootPrograms").isEmpty());
 
-        // A verified external issuer contributes properties without adding a component link.
+        // The external issuer links back to the exact scanned root, retaining its evidence.
         var child = certificate(report, service);
-        assertIssuers(report, child);
-        assertEquals(List.of(fingerprint(intermediate)), properties(child, "publicIssuerSha256"));
-        assertEquals(List.of("Chrome"), properties(child, "publicIssuerPrograms"));
-        assertTrue(properties(child, "publicIssuerRootPrograms").isEmpty());
-        assertEquals(List.of("Chrome"), properties(child, "publicIssuerIntermediatePrograms"));
-        assertEquals(List.of("EC-secp256r1"), properties(child, "publicIssuerKeyAlgorithm"));
+        var external = certificate(report, intermediate);
+        assertIssuers(report, child, external);
+        assertIssuers(report, external, rootNode);
+        assertEquals(List.of("Chrome"), properties(external, "intermediatePrograms"));
+        assertEquals(List.of("ccadb"), properties(external, "source"));
+        assertTrue(properties(rootNode, "source").isEmpty());
+        assertEquals("bundle.pem", location(rootNode));
         assertEquals("ECDSA-secp256r1-SHA-256", signature(report, child));
+        assertEquals("ECDSA-secp384r1-SHA-256", signature(report, external));
+        assertFalse(report.toString().contains("cbomkit:publicIssuer"));
 
-        // Neither a bad signature nor a private issuer should yield public program details.
+        // A disclosed CA can sign a certificate without belonging to a public program.
         var invalid = certificate(report, new X509CertificateHolder(forged));
-        assertTrue(invalid.path("properties").isEmpty());
+        assertIssuers(report, invalid);
         assertEquals("ECDSA-SHA-256", signature(report, invalid));
-        assertTrue(certificate(report, privateLeaf).path("properties").isEmpty());
+        var disclosedNode = certificate(report, privateCa);
+        assertIssuers(report, certificate(report, privateLeaf), disclosedNode);
+        assertTrue(properties(disclosedNode, "rootPrograms").isEmpty());
+        assertTrue(properties(disclosedNode, "intermediatePrograms").isEmpty());
+        assertEquals(List.of("true"), properties(disclosedNode, "selfSigned"));
 
         // A scanned copy of the issuer should become a link to a local component.
         Files.write(files.resolve("issuer.der"), intermediate.getEncoded());
@@ -381,6 +393,9 @@ class CertificateIssuersTest {
                         "dir", files, temp.resolve("local.json"), "--ccadb", snapshot.toString());
 
         var ca = certificate(local, intermediate);
+        assertEquals(7, local.findValues("certificateProperties").size());
+        assertEquals("issuer.der", location(ca));
+        assertTrue(properties(ca, "source").isEmpty());
         assertEquals(List.of("Chrome"), properties(ca, "intermediatePrograms"));
         assertTrue(properties(ca, "rootPrograms").isEmpty());
         assertFalse(local.toString().contains("cbomkit:publicIssuer"));
@@ -392,19 +407,23 @@ class CertificateIssuersTest {
     @EnumSource(
             value = Version.class,
             names = {"VERSION_16", "VERSION_17"})
-    void publicIssuerProgramsKeepBothRolesAcrossCrossSignedCopies(Version version)
+    void publicIssuersShareAKeyButKeepTheirOwnProgramsAndEvidence(Version version)
             throws Exception {
         // One program lists the issuer as both a root and a cross-signed intermediate.
         var issuer = identity("issuer", "secp384r1");
+        var other = identity("other", "secp256r1");
         var root = issue(issuer, issuer, 1);
-        var cross = issue(issuer, identity("other", "secp256r1"), 2);
+        var cross = issue(issuer, other, 2);
         var leaf = issue(identity("leaf", "secp256r1"), issuer, 3);
+
+        // The cross-sign lists no parent, even though the snapshot contains a matching key.
         Path snapshot =
                 snapshot(
                         temp.resolve("custom.json.gz"),
                         List.of(
                                 entry(root, List.of("Apple", "Mozilla"), List.of()),
-                                entry(cross, List.of(), List.of("Chrome", "Mozilla"))));
+                                entry(cross, List.of(), List.of("Chrome", "Mozilla")),
+                                entry(issueCa(other, other, 4), List.of("Apple"), List.of())));
 
         // Scan the leaf alone with the same offline snapshot in both modes.
         Path files = Files.createDirectory(temp.resolve("files"));
@@ -421,21 +440,129 @@ class CertificateIssuersTest {
         var report = PackagedCli.readReport(directory, version);
         assertEquals(graph(report), graph(PackagedCli.readReport(image, version)));
 
-        // Keep each role distinct while deduplicating the combined program list.
+        // Keep programs on the exact issuer, even when the same program lists both.
         var child = certificate(report, leaf);
-        assertIssuers(report, child);
+        var anchor = certificate(report, root);
+        var intermediate = certificate(report, cross);
+        assertEquals(3, report.findValues("certificateProperties").size());
+        assertIssuers(report, child, anchor, intermediate);
+        assertIssuers(report, anchor);
+        assertIssuers(report, intermediate);
+        assertEquals(List.of("Apple", "Mozilla"), properties(anchor, "rootPrograms"));
+        assertTrue(properties(anchor, "intermediatePrograms").isEmpty());
         assertEquals(
-                List.of(fingerprint(root), fingerprint(cross)),
-                properties(child, "publicIssuerSha256"));
-        assertEquals(List.of("Apple", "Mozilla"), properties(child, "publicIssuerRootPrograms"));
-        assertEquals(
-                List.of("Chrome", "Mozilla"),
-                properties(child, "publicIssuerIntermediatePrograms"));
-        assertEquals(
-                List.of("Apple", "Mozilla", "Chrome"), properties(child, "publicIssuerPrograms"));
-        assertTrue(properties(child, "selfSigned").isEmpty());
-        assertTrue(properties(child, "rootPrograms").isEmpty());
-        assertTrue(properties(child, "intermediatePrograms").isEmpty());
+                List.of("Chrome", "Mozilla"), properties(intermediate, "intermediatePrograms"));
+        assertTrue(properties(intermediate, "rootPrograms").isEmpty());
+        assertEquals(List.of("true"), properties(anchor, "selfSigned"));
+        assertTrue(properties(intermediate, "selfSigned").isEmpty());
+
+        // The issuer key, its algorithm and the cross-signature occur only in the snapshot.
+        var components = byReference(report);
+        var key = linkedMaterial(report, anchor, "public-key");
+        assertEquals(key, linkedMaterial(report, intermediate, "public-key"));
+        var algorithm = algorithm(components, key);
+        assertEquals("EC-secp384r1", algorithm.get("name").asText());
+        var crossSignature =
+                intermediate.at("/cryptoProperties/certificateProperties/signatureAlgorithmRef");
+        var references =
+                List.of(
+                        anchor,
+                        intermediate,
+                        key,
+                        algorithm,
+                        components.get(crossSignature.asText()));
+        for (var component : components.values()) {
+            if (references.contains(component)) {
+                assertEquals(List.of("ccadb"), properties(component, "source"));
+                assertTrue(component.at("/evidence/occurrences").isMissingNode());
+            } else {
+                // The leaf shares its signature algorithm and hash with the root.
+                assertTrue(properties(component, "source").isEmpty());
+                assertEquals("leaf.der", location(component));
+                assertEquals(1, component.at("/evidence/occurrences").size());
+            }
+        }
+
+        // A standalone copy of the key supplies real evidence for both issuers.
+        Files.write(files.resolve("issuer.pub"), issuer.key().getPublic().getEncoded());
+        var shared = CommandResult.scan("dir", files, temp.resolve("shared.json"), options);
+        var scannedKey = linkedMaterial(shared, certificate(shared, root), "public-key");
+        assertEquals(2, materials(shared, "public-key").size());
+        assertEquals(scannedKey, linkedMaterial(shared, certificate(shared, cross), "public-key"));
+        for (var component : List.of(scannedKey, algorithm(byReference(shared), scannedKey))) {
+            assertTrue(properties(component, "source").isEmpty());
+            assertEquals("issuer.pub", location(component));
+            assertEquals(1, component.at("/evidence/occurrences").size());
+        }
+    }
+
+    @Test
+    void selfIssuedSnapshotRecordStopsEvenWhenItsOldSigningKeyIsAvailable() throws Exception {
+        // The rollover and original share a name, but the original key signed both certificates.
+        var old = identity("root", "secp384r1");
+        var replacement = identity("root", "secp256r1");
+        var original = issueCa(old, old, 1);
+        var rollover = issueCa(replacement, old, 2);
+        var leaf = issue(identity("leaf", "secp384r1"), replacement, 3);
+        var ccadb =
+                snapshot(
+                        temp.resolve("ccadb.gz"),
+                        List.of(
+                                entry(rollover, List.of(), List.of(), fingerprint(original)),
+                                entry(original, List.of("Apple"), List.of())));
+
+        // The rollover verifies the leaf but cannot verify itself.
+        var files = Files.createDirectory(temp.resolve("files"));
+        Files.write(files.resolve("leaf.der"), leaf.getEncoded());
+        var report =
+                CommandResult.scan(
+                        "dir", files, temp.resolve("report.json"), "--ccadb", ccadb.toString());
+        var issuer = certificate(report, rollover);
+        assertEquals(2, report.findValues("certificateProperties").size());
+        assertIssuers(report, certificate(report, leaf), issuer);
+        assertIssuers(report, issuer);
+        assertTrue(properties(issuer, "selfSigned").isEmpty());
+    }
+
+    @Test
+    void snapshotParentUsesScannedTrustVariantsWithoutAddingAPlainCopy() throws Exception {
+        // The only local copies of the root carry distinct OpenSSL trust settings.
+        var root = identity("root", "secp384r1");
+        var issuer = identity("issuer", "secp256r1");
+        var anchor = issueCa(root, root, 1);
+        var ca = issueCa(issuer, root, 2);
+        var leaf = issue(identity("leaf", "secp384r1"), issuer, 3);
+        var files = Files.createDirectory(temp.resolve("files"));
+        Files.write(files.resolve("leaf.der"), leaf.getEncoded());
+        Files.writeString(
+                files.resolve("trusted.pem"),
+                TrustedCertificates.pem(anchor, List.of("1.3.6.1.5.5.7.3.1"), null, null)
+                        + TrustedCertificates.pem(
+                                anchor, null, List.of("1.3.6.1.5.5.7.3.1"), null));
+
+        // Match by whole DER even though the component identities include the trust settings.
+        var ccadb =
+                snapshot(
+                        temp.resolve("ccadb.gz"),
+                        List.of(
+                                entry(ca, List.of(), List.of("Apple"), fingerprint(anchor)),
+                                entry(anchor, List.of("Apple"), List.of())));
+        var report =
+                CommandResult.scan(
+                        "dir", files, temp.resolve("report.json"), "--ccadb", ccadb.toString());
+        String sha256 = fingerprint(anchor);
+        var variants =
+                byReference(report).values().stream()
+                        .filter(c -> properties(c, "certificateSha256").contains(sha256))
+                        .toList();
+        assertEquals(4, report.findValues("certificateProperties").size());
+        assertEquals(2, variants.size());
+        assertIssuers(report, certificate(report, ca), variants.toArray(JsonNode[]::new));
+        for (var variant : variants) {
+            assertEquals("trusted.pem", location(variant));
+            assertTrue(properties(variant, "source").isEmpty());
+            assertEquals(List.of("Apple"), properties(variant, "rootPrograms"));
+        }
     }
 
     private static void assertIssuers(JsonNode report, JsonNode child, JsonNode... issuers) {

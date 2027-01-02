@@ -246,6 +246,30 @@ class CertificateChainsTest {
     }
 
     @Test
+    void missingSnapshotParentCountsTowardsThePathLimit() {
+        // The final intermediate has both a verified parent and an unpublished one.
+        int limit = CertificateChains.MAX_CHAINS;
+        var nodes = new ArrayList<Map<String, Object>>();
+        var refs = IntStream.range(0, limit).mapToObj(i -> "ca" + i).toArray(String[]::new);
+        nodes.add(certificate("leaf", refs));
+        for (String ref : refs) {
+            nodes.add(certificate(ref, "root"));
+        }
+        nodes.getLast()
+                .put("properties", List.of(property("missingIssuerSha256", "ab".repeat(32))));
+        var root = certificate("root");
+        root.put("properties", List.of(property("selfSigned", "true")));
+        nodes.add(root);
+
+        // The incomplete path consumes the last slot, leaving one marker for omitted paths.
+        var inventory = inventory(nodes);
+        var paths = inventory.chainsOf(inventory.components().getFirst());
+        assertEquals(limit + 1, paths.size());
+        assertEquals("missing", paths.get(limit - 1).get("end"));
+        assertEquals(Map.of("issuers", List.of(), "end", "truncated"), paths.getLast());
+    }
+
+    @Test
     void pathLimitIsPerSubjectAndOnlySignalsWhenAnotherPathExists() {
         // A shared parent has exactly the maximum number of paths; add a sibling above it.
         int limit = CertificateChains.MAX_CHAINS;

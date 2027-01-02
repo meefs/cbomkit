@@ -54,7 +54,14 @@ final class CertificateChains {
             finish("root");
             return;
         }
-        if (current.issuerRefs().isEmpty() && current.publicIssuer() == null) {
+
+        // An unpublished parent leaves an incomplete branch even if another parent is present.
+        if (current.missingIssuer()) {
+            finish("missing");
+            if (current.issuerRefs().isEmpty() || atPathLimit()) {
+                return;
+            }
+        } else if (current.issuerRefs().isEmpty() && current.publicIssuer() == null) {
             finish(current.publicCa() ? "public" : "missing");
             return;
         }
@@ -63,7 +70,7 @@ final class CertificateChains {
             return;
         }
 
-        // A CCADB lookup recorded on the child supplies one final issuer without a component.
+        // Older reports recorded one final issuer on the child without a component.
         if (current.publicIssuer() != null) {
             if (alreadyVisited(current.publicIssuer())) {
                 finish("cycle");
@@ -77,10 +84,7 @@ final class CertificateChains {
 
         // Visit each cross-sign independently, stopping as soon as another path would overflow.
         for (var ref : current.issuerRefs()) {
-            if (chains.size() >= MAX_CHAINS) {
-                if (chains.size() == MAX_CHAINS) {
-                    chains.add(Map.of("issuers", List.of(), "end", "truncated"));
-                }
+            if (atPathLimit()) {
                 return;
             }
 
@@ -96,6 +100,13 @@ final class CertificateChains {
                 path.removeLast();
             }
         }
+    }
+
+    private boolean atPathLimit() {
+        if (chains.size() == MAX_CHAINS) {
+            chains.add(Map.of("issuers", List.of(), "end", "truncated"));
+        }
+        return chains.size() > MAX_CHAINS;
     }
 
     private boolean alreadyVisited(@Nonnull Map<String, Object> issuer) {

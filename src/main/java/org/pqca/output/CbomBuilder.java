@@ -42,10 +42,12 @@ import org.cyclonedx.exception.GeneratorException;
 import org.cyclonedx.generators.BomGeneratorFactory;
 import org.cyclonedx.generators.json.BomJsonGenerator;
 import org.cyclonedx.model.Bom;
+import org.cyclonedx.model.Component;
 import org.cyclonedx.model.LifecycleChoice.Phase;
 import org.cyclonedx.model.OrganizationalEntity;
 import org.cyclonedx.model.Property;
 import org.cyclonedx.model.Service;
+import org.cyclonedx.model.component.evidence.Occurrence;
 import org.cyclonedx.model.metadata.ToolInformation;
 
 /** Configure the report, add batches of findings as they arrive, then write the CBOM. */
@@ -159,6 +161,9 @@ public final class CbomBuilder {
         Bom bom = collector().getBom();
         appendScannerTools(bom.getMetadata().getToolChoice());
 
+        // A scanned key or algorithm can also appear in a CCADB issuer.
+        bom.getComponents().forEach(CbomBuilder::resolveCcadbEvidence);
+
         // The mapper defaults to build even when the target has no known lifecycle phase.
         if (phase == null) {
             bom.getMetadata().setLifecycles(null);
@@ -168,6 +173,32 @@ public final class CbomBuilder {
         properties.forEach(
                 (name, value) -> bom.getMetadata().addProperty(new Property(name, value)));
         return bom;
+    }
+
+    // TODO(sonar-cryptography): Replace this workaround with cbomkit/sonar-cryptography#873.
+    private static void resolveCcadbEvidence(@Nonnull Component component) {
+        // The mapper emits an occurrence even for the placeholder in ObservedCertificate.fromCcadb.
+        var evidence = component.getEvidence();
+        if (evidence == null
+                || evidence.getOccurrences() == null
+                || evidence.getOccurrences().stream().noneMatch(CbomBuilder::isCcadbPlaceholder)) {
+            return;
+        }
+
+        // Only assets without a real occurrence get the CCADB source property.
+        var scanned =
+                evidence.getOccurrences().stream().filter(o -> !isCcadbPlaceholder(o)).toList();
+        if (scanned.isEmpty()) {
+            component.setEvidence(null);
+            component.addProperty(new Property("cbomkit:source", "ccadb"));
+        } else {
+            evidence.setOccurrences(scanned);
+        }
+    }
+
+    private static boolean isCcadbPlaceholder(@Nonnull Occurrence occurrence) {
+        return "".equals(occurrence.getLocation())
+                && "ccadb".equals(occurrence.getAdditionalContext());
     }
 
     private void appendScannerTools(@Nonnull ToolInformation toolChoice) {
